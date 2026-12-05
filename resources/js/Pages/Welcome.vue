@@ -1,171 +1,659 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import '../../css/landing.css';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const props = defineProps({
     canLogin: Boolean,
     canRegister: Boolean,
 });
 
+const page = usePage();
+const user = computed(() => page.props.auth?.user);
 const menuOpen = ref(false);
+const navSet = ref(false);
+const activeNav = ref('beranda');
+const activeCheck = ref(0);
 const activeFaq = ref(0);
-const primaryHref = computed(() => props.canRegister ? route('register') : (props.canLogin ? route('login') : '#cara-kerja'));
-const primaryLabel = computed(() => props.canRegister ? 'Mulai Buat Paket' : 'Mulai Sekarang');
+const year = new Date().getFullYear();
 
-const features = [
-    { icon: '✦', title: 'AI Multi-Agent', text: 'Beberapa agen AI bekerja bersama untuk menganalisis, menyusun, dan memeriksa soal.' },
-    { icon: '◎', title: 'Verifikasi independen', text: 'Setiap soal hasil generasi diperiksa kembali agar kunci dan pertanyaannya tetap masuk akal.' },
-    { icon: '↗', title: 'Tingkat kesulitan setara', text: 'Paket baru mempertahankan materi, kompetensi, dan level kognitif dari bank soal sumber.' },
-    { icon: '▤', title: 'Siap ditinjau & dicetak', text: 'Tinjau hasilnya, pilih soal yang sesuai, lalu unduh paket dan kunci jawaban.' },
-];
+const primaryHref = computed(() => {
+    if (user.value) return route('dashboard');
+    if (props.canRegister) return route('register');
+    if (props.canLogin) return route('login');
+    return '#alur';
+});
 
-const steps = [
-    { number: '01', title: 'Unggah bank soal', text: 'Masukkan PDF berisi soal pilihan ganda sebagai sumber pembuatan paket.' },
-    { number: '02', title: 'AI menganalisis', text: 'Materi, kompetensi, dan tingkat kognitif dipetakan sebelum soal dikembangkan.' },
-    { number: '03', title: 'Buat beberapa versi', text: 'Paket soal baru disusun dengan konteks dan bentuk pertanyaan yang bervariasi.' },
-    { number: '04', title: 'Tinjau & unduh', text: 'Periksa hasil, setujui soal yang sesuai, kemudian unduh dokumennya.' },
+const primaryLabel = computed(() => {
+    if (user.value) return 'Buka dasbor';
+    if (props.canRegister) return 'Mulai buat paket';
+    return 'Mulai sekarang';
+});
+
+const links = [
+    { id: 'beranda', label: 'Beranda' },
+    { id: 'alur', label: 'Alur' },
+    { id: 'nilai', label: 'Nilai' },
+    { id: 'pemeriksaan', label: 'Pemeriksaan' },
+    { id: 'pertanyaan', label: 'Pertanyaan' },
 ];
 
 const faqs = [
-    { question: 'Apa itu PaketUjian?', answer: 'PaketUjian membantu guru membuat beberapa versi paket ujian dari satu bank soal PDF dengan bantuan AI.' },
-    { question: 'File seperti apa yang bisa diunggah?', answer: 'Pada versi awal, PaketUjian ditujukan untuk PDF berbasis teks. PDF hasil scan atau gambar belum didukung.' },
-    { question: 'Apakah tingkat kesulitan setiap paket akan sama?', answer: 'Sistem dirancang untuk mempertahankan materi, kompetensi, level kognitif, dan tingkat kesulitan dari soal sumber.' },
-    { question: 'Apakah hasil soal langsung digunakan?', answer: 'Tidak harus. Guru tetap dapat meninjau setiap variasi soal dan menyetujui atau menolaknya sebelum mengunduh paket.' },
+    {
+        question: 'Apa itu PaketUjian?',
+        answer: 'PaketUjian membantu guru membuat beberapa versi paket ujian dari satu bank soal PDF. Bentuk soal dapat berbeda, sementara materi dan kompetensi yang diuji tetap sama.',
+    },
+    {
+        question: 'File seperti apa yang bisa diunggah?',
+        answer: 'PDF yang memiliki lapisan teks. Berkas hasil pindaian atau yang hanya berisi gambar belum didukung, karena soal perlu bisa dibaca sebagai teks.',
+    },
+    {
+        question: 'Apakah tingkat kesulitan setiap paket dibuat setara?',
+        answer: 'Varian disusun dengan materi, kompetensi, dan level kognitif yang dikunci dari soal sumber, supaya versi yang berbeda tidak menjadi lebih berat atau lebih ringan.',
+    },
+    {
+        question: 'Apakah hasilnya langsung dipakai tanpa diperiksa?',
+        answer: 'Tidak. Guru meninjau setiap variasi, lalu menyetujui atau menolaknya. Soal yang ditolak dapat diganti satu kali sebelum paket, kunci, dan lembar jawab diunduh.',
+    },
 ];
+
+const questions = [
+    { n: '1', w: '92%' },
+    { n: '2', w: '80%' },
+    { n: '3', w: '88%' },
+    { n: '4', w: '70%' },
+];
+
+let cleanups = [];
+
+function closeMenu() {
+    menuOpen.value = false;
+}
+
+function onKey(event) {
+    if (event.key === 'Escape') closeMenu();
+}
+
+onMounted(() => {
+    const navEl = document.querySelector('.lx-nav');
+    const stage = document.querySelector('.lx-stage');
+
+    const onScroll = () => {
+        navSet.value = window.scrollY > 10;
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('keydown', onKey);
+    cleanups.push(() => {
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('keydown', onKey);
+    });
+
+    const onNavMove = (event) => {
+        const rect = navEl.getBoundingClientRect();
+        navEl.style.setProperty('--mx', `${((event.clientX - rect.left) / rect.width) * 100}%`);
+        navEl.style.setProperty('--my', `${((event.clientY - rect.top) / rect.height) * 100}%`);
+    };
+    navEl.addEventListener('pointermove', onNavMove);
+    cleanups.push(() => navEl.removeEventListener('pointermove', onNavMove));
+
+    const sections = links.map((item) => document.getElementById(item.id)).filter(Boolean);
+    const updateActiveNav = () => {
+        const triggerY = window.innerHeight * 0.35;
+        let current = sections[0]?.id || 'beranda';
+        for (const section of sections) {
+            const rect = section.getBoundingClientRect();
+            if (rect.top <= triggerY) {
+                current = section.id;
+            }
+        }
+        activeNav.value = current;
+    };
+    updateActiveNav();
+    window.addEventListener('scroll', updateActiveNav, { passive: true });
+    cleanups.push(() => window.removeEventListener('scroll', updateActiveNav));
+
+    let heroDone = false;
+    const motion = gsap.matchMedia();
+
+    motion.add('(prefers-reduced-motion: no-preference)', () => {
+        heroDone = false;
+        const intro = gsap.timeline({
+            defaults: { ease: 'power3.out' },
+            onComplete: () => { heroDone = true; },
+        });
+        intro
+            .from('.lx-line', { yPercent: 110, duration: 0.95, stagger: 0.09 })
+            .from('.lx-hero-lead, .lx-hero-actions', { y: 22, autoAlpha: 0, duration: 0.7, stagger: 0.1 }, 0.42)
+            .from('.lx-pdf', { y: 54, rotation: -13, autoAlpha: 0, duration: 1.15, ease: 'power4.out' }, 0.18)
+            .from('.lx-slab', { y: 40, autoAlpha: 0, duration: 1 }, 0.4)
+            .fromTo('.lx-pack', {
+                y: 26,
+                autoAlpha: 0,
+                rotation: (index) => [-6, 2, 7][index],
+            }, {
+                y: (index) => (index === 1 ? -6 : 0),
+                autoAlpha: 1,
+                rotation: (index) => [-6, 2, 7][index],
+                stagger: 0.08,
+                duration: 0.65,
+            }, 0.68);
+    });
+
+    motion.add('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+        const pdfX = gsap.quickTo('.lx-pdf', 'x', { duration: 0.7, ease: 'power3.out' });
+        const pdfY = gsap.quickTo('.lx-pdf', 'y', { duration: 0.7, ease: 'power3.out' });
+        const pdfR = gsap.quickTo('.lx-pdf', 'rotation', { duration: 0.7, ease: 'power3.out' });
+        const slabX = gsap.quickTo('.lx-slab', 'x', { duration: 0.75, ease: 'power3.out' });
+        const slabY = gsap.quickTo('.lx-slab', 'y', { duration: 0.75, ease: 'power3.out' });
+        const packX = gsap.quickTo('.lx-packs', 'x', { duration: 0.8, ease: 'power3.out' });
+        const packY = gsap.quickTo('.lx-packs', 'y', { duration: 0.8, ease: 'power3.out' });
+
+        const move = (event) => {
+            if (!heroDone) return;
+            const rect = stage.getBoundingClientRect();
+            const x = (event.clientX - rect.left) / rect.width - 0.5;
+            const y = (event.clientY - rect.top) / rect.height - 0.5;
+            pdfX(x * -22);
+            pdfY(y * -14);
+            pdfR(-6 + x * 5);
+            slabX(x * 18);
+            slabY(y * 14);
+            packX(x * 10);
+            packY(y * 16);
+            stage.style.setProperty('--mx', `${(x + 0.5) * 100}%`);
+            stage.style.setProperty('--my', `${(y + 0.5) * 100}%`);
+        };
+        const leave = () => {
+            pdfX(0);
+            pdfY(0);
+            pdfR(-6);
+            slabX(0);
+            slabY(0);
+            packX(0);
+            packY(0);
+        };
+        stage.addEventListener('pointermove', move);
+        stage.addEventListener('pointerleave', leave);
+        return () => {
+            stage.removeEventListener('pointermove', move);
+            stage.removeEventListener('pointerleave', leave);
+        };
+    });
+
+    motion.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+        const steps = gsap.utils.toArray('.lx-step');
+        const visuals = gsap.utils.toArray('.lx-vis');
+        gsap.set([...steps.slice(1), ...visuals.slice(1)], { autoAlpha: 0, y: 18 });
+
+        const story = gsap.timeline({
+            scrollTrigger: {
+                trigger: '.lx-story',
+                start: 'top top',
+                end: '+=210%',
+                pin: true,
+                scrub: 0.65,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+            },
+        });
+
+        story
+            .to({}, { duration: 0.2 })
+            .to(steps[0], { autoAlpha: 0, y: -16, duration: 0.35 }, 'mid')
+            .to(visuals[0], { autoAlpha: 0, y: -24, duration: 0.35 }, 'mid')
+            .to(steps[1], { autoAlpha: 1, y: 0, duration: 0.4 }, 'mid+=0.12')
+            .to(visuals[1], { autoAlpha: 1, y: 0, duration: 0.45 }, 'mid+=0.08')
+            .to({}, { duration: 0.45 })
+            .to(steps[1], { autoAlpha: 0, y: -16, duration: 0.35 }, 'end')
+            .to(visuals[1], { autoAlpha: 0, y: -16, duration: 0.3 }, 'end')
+            .to(steps[2], { autoAlpha: 1, y: 0, duration: 0.4 }, 'end+=0.1')
+            .fromTo('.lx-story .lx-fan', {
+                y: 30,
+                autoAlpha: 0,
+                rotation: (index) => [-10, 0, 10][index],
+            }, {
+                y: 0,
+                autoAlpha: 1,
+                rotation: (index) => [-10, 0, 10][index],
+                stagger: 0.07,
+                duration: 0.45,
+            }, 'end+=0.05')
+            .to(visuals[2], { autoAlpha: 1, duration: 0.2 }, 'end')
+            .to({}, { duration: 0.35 });
+
+        gsap.fromTo('.lx-close-plate', { y: 36 }, {
+            y: 0,
+            ease: 'none',
+            scrollTrigger: {
+                trigger: '.lx-close',
+                start: 'top 92%',
+                end: 'top 48%',
+                scrub: true,
+            },
+        });
+    });
+
+    cleanups.push(() => motion.revert());
+    document.fonts?.ready?.then(() => ScrollTrigger.refresh());
+});
+
+onUnmounted(() => {
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
+});
 </script>
 
 <template>
-    <Head title="PaketUjian — Satu Bank Soal, Berbagai Paket Ujian" />
-    <div class="min-h-screen overflow-hidden bg-white text-[#171717]">
-        <!-- Navigation -->
-        <header class="relative z-30 mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8 lg:px-10">
-            <a href="#beranda" class="flex items-center gap-2.5" aria-label="PaketUjian beranda">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f26a35] text-lg font-black text-white shadow-sm">P</span>
-                <span class="text-lg font-bold tracking-tight">Paket<span class="text-[#f26a35]">Ujian</span></span>
-            </a>
-            <nav class="hidden items-center gap-8 text-sm font-medium text-[#737373] md:flex">
-                <a href="#beranda" class="transition hover:text-[#171717]">Beranda</a>
-                <a href="#fitur" class="transition hover:text-[#171717]">Fitur</a>
-                <a href="#cara-kerja" class="transition hover:text-[#171717]">Cara Kerja</a>
-                <a href="#faq" class="transition hover:text-[#171717]">FAQ</a>
-            </nav>
-            <div class="hidden items-center gap-3 md:flex">
-                <Link v-if="canLogin" :href="route('login')" class="rounded-full px-5 py-2.5 text-sm font-semibold transition hover:bg-neutral-100">Masuk</Link>
-                <Link :href="primaryHref" class="rounded-full bg-[#171717] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#333]">{{ primaryLabel }} <span class="ml-1">↗</span></Link>
+    <Head title="Satu bank soal, berbagai paket ujian">
+        <link rel="preconnect" href="https://fonts.bunny.net" head-key="bunny-preconnect" />
+        <link href="https://fonts.bunny.net/css?family=outfit:400,500,600" rel="stylesheet" head-key="outfit-font" />
+        <meta head-key="description" name="description" content="PaketUjian membantu guru mengubah satu PDF bank soal pilihan ganda menjadi dua atau tiga paket ujian yang setara." />
+    </Head>
+
+    <div class="lx">
+        <svg class="lx-svg" aria-hidden="true">
+            <defs>
+                <filter id="lx-refract" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="4" result="noise" />
+                    <feGaussianBlur in="noise" stdDeviation="0.45" result="map" />
+                    <feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <filter id="lx-refract-deep" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.015 0.028" numOctaves="2" seed="9" result="noise" />
+                    <feGaussianBlur in="noise" stdDeviation="0.4" result="map" />
+                    <feDisplacementMap in="SourceGraphic" in2="map" scale="42" xChannelSelector="R" yChannelSelector="B" />
+                </filter>
+            </defs>
+        </svg>
+
+        <div class="lx-bg" aria-hidden="true">
+            <span class="lx-orb lx-orb-a"></span>
+            <span class="lx-orb lx-orb-b"></span>
+            <span class="lx-orb lx-orb-c"></span>
+            <span class="lx-grain"></span>
+        </div>
+
+        <a class="lx-skip" href="#konten">Lewati ke isi</a>
+
+        <header class="lx-nav" :class="{ 'is-set': navSet, 'is-open': menuOpen }">
+            <div class="lx-warp" aria-hidden="true"><div class="lx-warp__blur"></div></div>
+            <div class="lx-tint" aria-hidden="true"></div>
+            <div class="lx-spec" aria-hidden="true"></div>
+            <div class="lx-rim" aria-hidden="true"></div>
+
+            <div class="lx-nav__bar">
+                <a class="lx-logo" href="#beranda" aria-label="PaketUjian, kembali ke beranda">
+                    <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" width="1324" height="377" />
+                </a>
+                <nav class="lx-nav__links" aria-label="Utama">
+                    <a
+                        v-for="item in links"
+                        :key="item.id"
+                        class="lx-link"
+                        :class="{ 'is-active': activeNav === item.id }"
+                        :href="`#${item.id}`"
+                    >{{ item.label }}</a>
+                </nav>
+                <div class="lx-nav__actions">
+                    <Link v-if="canLogin && !user" :href="route('login')" class="lx-btn-quiet">Masuk</Link>
+                    <Link :href="primaryHref" class="lx-btn lx-btn-primary">{{ primaryLabel }}</Link>
+                </div>
+                <button
+                    class="lx-nav__toggle"
+                    type="button"
+                    :aria-expanded="menuOpen"
+                    aria-controls="nav-menu"
+                    :aria-label="menuOpen ? 'Tutup navigasi' : 'Buka navigasi'"
+                    @click="menuOpen = !menuOpen"
+                >
+                    <span></span>
+                </button>
             </div>
-            <button class="rounded-xl border border-neutral-200 p-2 md:hidden" aria-label="Buka navigasi" @click="menuOpen = !menuOpen">
-                <svg v-if="!menuOpen" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-                <svg v-else class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18" /></svg>
-            </button>
-            <div v-if="menuOpen" class="absolute left-4 right-4 top-[72px] rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl md:hidden">
-                <div class="flex flex-col gap-1 text-sm font-medium">
-                    <a href="#beranda" class="rounded-lg px-3 py-2.5" @click="menuOpen = false">Beranda</a>
-                    <a href="#fitur" class="rounded-lg px-3 py-2.5" @click="menuOpen = false">Fitur</a>
-                    <a href="#cara-kerja" class="rounded-lg px-3 py-2.5" @click="menuOpen = false">Cara Kerja</a>
-                    <a href="#faq" class="rounded-lg px-3 py-2.5" @click="menuOpen = false">FAQ</a>
-                    <Link v-if="canLogin" :href="route('login')" class="rounded-lg px-3 py-2.5">Masuk</Link>
-                    <Link :href="primaryHref" class="mt-2 rounded-full bg-[#171717] px-4 py-3 text-center text-white">{{ primaryLabel }} ↗</Link>
+
+            <div id="nav-menu" class="lx-nav__menu" :inert="!menuOpen">
+                <div class="lx-nav__menu-inner">
+                    <nav aria-label="Seluler">
+                        <a v-for="item in links" :key="`m-${item.id}`" :href="`#${item.id}`" @click="closeMenu">{{ item.label }}</a>
+                        <Link v-if="canLogin && !user" :href="route('login')" @click="closeMenu">Masuk</Link>
+                        <Link :href="primaryHref" class="lx-btn lx-btn-primary" @click="closeMenu">{{ primaryLabel }}</Link>
+                    </nav>
                 </div>
             </div>
         </header>
 
-        <main>
-            <!-- Hero -->
-            <section id="beranda" class="relative mx-auto max-w-7xl px-5 pb-16 pt-14 text-center sm:px-8 sm:pt-20 lg:px-10 lg:pb-24">
-                <div class="pointer-events-none absolute left-1/2 top-40 -z-0 h-[420px] w-[min(850px,95vw)] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(242,106,53,0.10),rgba(255,255,255,0)_68%)]"></div>
-                <div class="relative z-10 mx-auto max-w-4xl">
-                    <div class="mb-6 inline-flex items-center gap-2 rounded-full border border-[#f5d5c8] bg-[#fff8f4] px-4 py-2 text-xs font-semibold tracking-wide text-[#d65a2b]">
-                        <span class="h-1.5 w-1.5 rounded-full bg-[#f26a35]"></span> ASISTEN PENYUSUNAN PAKET UJIAN BERBASIS AI
+        <main id="konten">
+            <section id="beranda" class="lx-hero">
+                <div class="lx-wrap lx-hero-grid">
+                    <div>
+                        <h1>
+                            <span class="lx-mask"><span class="lx-line">Satu bank soal</span></span>
+                            <span class="lx-mask"><span class="lx-line">menjadi beberapa paket</span></span>
+                            <span class="lx-mask"><span class="lx-line"><em>yang setara.</em></span></span>
+                        </h1>
+                        <p class="lx-hero-lead">
+                            Ubah satu PDF bank soal pilihan ganda menjadi dua atau tiga versi ujian dengan materi dan tingkat kesulitan yang tetap setara.
+                        </p>
+                        <div class="lx-hero-actions">
+                            <Link :href="primaryHref" class="lx-btn lx-btn-primary">{{ primaryLabel }}</Link>
+                            <a href="#alur" class="lx-btn lx-btn-ghost">Lihat alurnya</a>
+                        </div>
                     </div>
-                    <h1 class="text-4xl font-semibold leading-[1.12] tracking-[-0.045em] sm:text-6xl lg:text-[72px]">Satu Bank Soal,<br /><span class="text-[#f26a35]">Berbagai Paket Ujian.</span></h1>
-                    <p class="mx-auto mt-6 max-w-2xl text-base leading-7 text-[#777] sm:text-lg sm:leading-8">Buat beberapa versi ujian dengan bantuan AI. Lebih praktis, terstruktur, dan tetap menjaga kesetaraan materi serta tingkat kesulitan.</p>
-                    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-                        <Link :href="primaryHref" class="inline-flex items-center justify-center gap-3 rounded-full bg-[#171717] px-7 py-3.5 text-sm font-semibold text-white shadow-lg shadow-black/10 transition hover:-translate-y-1 hover:bg-[#333]">{{ primaryLabel }} <span class="text-lg">↗</span></Link>
-                        <a href="#cara-kerja" class="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-7 py-3.5 text-sm font-semibold transition hover:border-neutral-400">Lihat cara kerja <span>↓</span></a>
+
+                    <div class="lx-stage" aria-hidden="true">
+                        <div class="lx-stage__glow"></div>
+                        <article class="lx-pdf">
+                            <header>
+                                <span>Bank soal</span>
+                                <span>PPKn</span>
+                            </header>
+                            <div v-for="item in questions" :key="item.n" class="lx-q">
+                                <b>{{ item.n }}</b>
+                                <div>
+                                    <i class="lx-q-line" :style="{ width: item.w }"></i>
+                                    <i class="lx-q-line short"></i>
+                                    <div class="lx-opts">
+                                        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <div class="lx-slab">
+                            <div class="lx-warp lx-warp-deep"><div class="lx-warp__blur"></div></div>
+                            <div class="lx-tint"></div>
+                            <div class="lx-spec"></div>
+                            <div class="lx-rim"></div>
+                            <span class="lx-beam"></span>
+                            <div class="lx-slab__body">
+                                <p class="lx-slab-title">Penyusunan paket</p>
+                                <p>Dari berkas yang sama</p>
+                                <ul>
+                                    <li>
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8.2 6.2 11.4 13 4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        <span>Soal diurai dari PDF</span>
+                                    </li>
+                                    <li>
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8.2 6.2 11.4 13 4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        <span>Kompetensi dikunci</span>
+                                    </li>
+                                    <li>
+                                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="4.2"/></svg>
+                                        <span>Kunci sedang diperiksa</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="lx-packs">
+                            <article class="lx-pack">
+                                <strong>Paket A</strong>
+                                <span>Siap ditinjau</span>
+                                <i></i>
+                            </article>
+                            <article class="lx-pack">
+                                <strong>Paket B</strong>
+                                <span>Siap ditinjau</span>
+                                <i></i>
+                            </article>
+                            <article class="lx-pack">
+                                <strong>Paket C</strong>
+                                <span>Siap ditinjau</span>
+                                <i></i>
+                            </article>
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- Product preview, built from UI elements -->
-                <div class="relative z-10 mx-auto mt-14 max-w-5xl sm:mt-20">
-                    <div class="absolute -inset-x-10 bottom-0 top-16 -z-10 rounded-[48px] bg-gradient-to-b from-[#fff2eb] via-[#fafafa] to-white blur-2xl"></div>
-                    <div class="overflow-hidden rounded-[26px] border border-neutral-200 bg-white p-2 shadow-[0_28px_90px_-35px_rgba(35,25,20,0.24)] sm:rounded-[30px] sm:p-3">
-                        <div class="flex items-center justify-between rounded-t-[18px] border-b border-neutral-100 px-3 py-3 sm:px-5">
-                            <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#ff8b75]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#ffd16c]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#72c99a]"></span></div>
-                            <div class="rounded-full bg-neutral-50 px-5 py-1.5 text-[10px] text-neutral-400 sm:px-16">app.paketujian.id / hasil-generasi</div>
-                            <span class="text-[10px] text-neutral-400">•••</span>
+            <section id="alur" class="lx-story">
+                <div class="lx-story-sticky">
+                    <div class="lx-wrap lx-story-grid">
+                        <div>
+                            <h2>Dari satu berkas menjadi beberapa ujian.</h2>
+                            <div class="lx-steps">
+                                <article class="lx-step">
+                                    <h3>Unggah bank soal</h3>
+                                    <p>Guru memasukkan PDF pilihan ganda yang teksnya bisa dibaca. Jumlah versi yang dibuat bisa dua atau tiga.</p>
+                                    <div class="lx-only-mobile" aria-hidden="true">
+                                        <article class="lx-doc">
+                                            <header><span>Bank soal</span><span>PDF</span></header>
+                                            <div class="lx-doc-lines">
+                                                <i class="lx-bar"></i><i class="lx-bar w2"></i><i class="lx-bar w3"></i><i class="lx-bar"></i>
+                                            </div>
+                                        </article>
+                                    </div>
+                                </article>
+                                <article class="lx-step">
+                                    <h3>Soal diurai, lalu disusun ulang</h3>
+                                    <p>Setiap soal sumber diberi materi, kompetensi, dan level kognitif. Varian mengikuti label itu, kemudian diperiksa sebelum sampai ke guru.</p>
+                                    <div class="lx-only-mobile" aria-hidden="true">
+                                        <div class="lx-scan">
+                                            <div class="lx-scan-row"><b>Materi</b><span>dikunci dari sumber</span></div>
+                                            <div class="lx-scan-row"><b>Kognitif</b><span>level yang sama</span></div>
+                                            <div class="lx-scan-row"><b>Kunci</b><span>diperiksa tanpa melihat jawaban</span></div>
+                                        </div>
+                                    </div>
+                                </article>
+                                <article class="lx-step">
+                                    <h3>Tinjau, lalu unduh</h3>
+                                    <p>Guru menyetujui atau menolak tiap soal. Setelah itu paket, kunci jawaban, dan lembar jawab dapat diunduh.</p>
+                                    <div class="lx-only-mobile lx-fans" aria-hidden="true">
+                                        <article class="lx-fan"><strong>Paket A</strong><p>Siap ditinjau</p><i class="lx-bar w2"></i></article>
+                                        <article class="lx-fan"><strong>Paket B</strong><p>Siap ditinjau</p><i class="lx-bar w3"></i></article>
+                                        <article class="lx-fan"><strong>Paket C</strong><p>Siap ditinjau</p><i class="lx-bar"></i></article>
+                                    </div>
+                                </article>
+                            </div>
                         </div>
-                        <div class="grid gap-4 bg-[#fafafa] p-4 text-left sm:grid-cols-[0.85fr_1.8fr] sm:gap-5 sm:p-6 lg:p-8">
-                            <aside class="hidden rounded-2xl border border-neutral-100 bg-white p-5 sm:block">
-                                <div class="mb-8 flex items-center gap-2 text-sm font-bold"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#fff0e9] text-[#f26a35]">P</span> PaketUjian</div>
-                                <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Workspace</p>
-                                <div class="space-y-2 text-xs"><div class="rounded-xl bg-[#fff3ed] px-3 py-2.5 font-semibold text-[#d65a2b]">▤　Paket ujian saya</div><div class="px-3 py-2.5 text-neutral-500">◷　Riwayat proses</div><div class="px-3 py-2.5 text-neutral-500">⚙　Pengaturan</div></div>
-                                <div class="mt-16 rounded-xl bg-[#faf7f5] p-3"><div class="text-[10px] font-semibold">Butuh bantuan?</div><p class="mt-1 text-[9px] leading-4 text-neutral-500">Pelajari cara membuat paket ujian pertamamu.</p></div>
-                            </aside>
-                            <div class="min-w-0">
-                                <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[10px] font-medium text-[#f26a35]">HASIL GENERASI</p><h3 class="mt-1 text-base font-bold tracking-tight sm:text-xl">Paket Ujian PPKn</h3><p class="mt-1 text-[10px] text-neutral-500 sm:text-xs">Bank soal sumber · 50 pertanyaan</p></div><span class="rounded-full bg-[#e9f8ef] px-3 py-1.5 text-[9px] font-semibold text-[#25834d] sm:text-[10px]">✓ Selesai dibuat</span></div>
-                                <div class="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-                                    <div v-for="(pkg, i) in ['Paket A','Paket B','Paket C']" :key="pkg" class="rounded-xl border border-neutral-200 bg-white p-2.5 sm:rounded-2xl sm:p-4" :class="i === 0 ? 'border-[#f2b49b] ring-1 ring-[#f9e1d6]' : ''"><div class="flex items-center justify-between"><span class="text-[9px] font-bold sm:text-xs">{{ pkg }}</span><span class="text-[9px] text-[#f26a35]">{{ i === 0 ? '★' : '✓' }}</span></div><div class="mt-3 space-y-1.5"><div v-for="n in 3" :key="n" class="h-1.5 rounded-full bg-neutral-100" :style="{ width: `${100 - n * (i + 2) * 7}%` }"></div></div><div class="mt-3 border-t border-neutral-100 pt-2 text-[8px] text-neutral-400 sm:text-[9px]">50 soal pilihan ganda</div></div>
+
+                        <div class="lx-story-stage" aria-hidden="true">
+                            <div class="lx-vis">
+                                <article class="lx-doc">
+                                    <header><span>Bank soal sumber</span><span>PDF</span></header>
+                                    <div class="lx-doc-lines">
+                                        <i class="lx-bar"></i>
+                                        <i class="lx-bar w2"></i>
+                                        <i class="lx-bar w3"></i>
+                                        <i class="lx-bar"></i>
+                                        <i class="lx-bar w2"></i>
+                                        <i class="lx-bar w3"></i>
+                                    </div>
+                                </article>
+                            </div>
+                            <div class="lx-vis">
+                                <div class="lx-scan">
+                                    <span class="lx-beam-story"></span>
+                                    <div class="lx-scan-row"><b>Mengurai</b><span>soal dan opsi</span></div>
+                                    <div class="lx-scan-row"><b>Menandai</b><span>materi dan kognitif</span></div>
+                                    <div class="lx-scan-row"><b>Menyusun</b><span>varian dengan label terkunci</span></div>
+                                    <div class="lx-scan-row"><b>Memeriksa</b><span>jawaban tanpa melihat kunci</span></div>
                                 </div>
-                                <div class="mt-4 rounded-xl border border-neutral-200 bg-white p-3 sm:mt-5 sm:rounded-2xl sm:p-4"><div class="flex items-center justify-between"><span class="text-[10px] font-bold sm:text-xs">Ringkasan pemeriksaan</span><span class="text-[9px] font-semibold text-[#25834d]">Terverifikasi</span></div><div class="mt-3 grid grid-cols-3 gap-2"><div><p class="text-[8px] text-neutral-400 sm:text-[9px]">Variasi dibuat</p><p class="mt-1 text-sm font-bold sm:text-lg">3</p></div><div><p class="text-[8px] text-neutral-400 sm:text-[9px]">Soal diperiksa</p><p class="mt-1 text-sm font-bold sm:text-lg">150</p></div><div><p class="text-[8px] text-neutral-400 sm:text-[9px]">Status</p><p class="mt-1 text-[10px] font-bold text-[#25834d] sm:text-xs">Siap ditinjau</p></div></div></div>
+                            </div>
+                            <div class="lx-vis">
+                                <div class="lx-fans">
+                                    <article class="lx-fan"><strong>Paket A</strong><p>Siap ditinjau guru</p><i class="lx-bar"></i><i class="lx-bar w2"></i></article>
+                                    <article class="lx-fan"><strong>Paket B</strong><p>Siap ditinjau guru</p><i class="lx-bar w2"></i><i class="lx-bar w3"></i></article>
+                                    <article class="lx-fan"><strong>Paket C</strong><p>Siap ditinjau guru</p><i class="lx-bar w3"></i><i class="lx-bar"></i></article>
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-x-7 gap-y-2 text-[10px] font-medium text-neutral-400 sm:text-xs"><span>✦ Dibantu AI</span><span>✓ Tetap ditinjau guru</span><span>▤ Siap diunduh</span></div>
                 </div>
             </section>
 
-            <!-- Value proposition -->
-            <section class="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
-                <div class="rounded-[28px] bg-[#f6f6f5] p-5 sm:rounded-[34px] sm:p-9 lg:p-12">
-                    <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end"><div><p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#e16a3b]">Lebih praktis untuk guru</p><h2 class="mt-3 max-w-xl text-2xl font-semibold tracking-tight sm:text-4xl">Satu pekerjaan berulang, kini lebih sederhana.</h2></div><p class="max-w-sm text-sm leading-6 text-neutral-500">Buat variasi paket ujian tanpa harus menyusun ulang setiap pertanyaan dari awal.</p></div>
-                    <div class="mt-8 grid gap-3 sm:grid-cols-3">
-                        <div class="rounded-2xl bg-white p-5 sm:p-6"><div class="text-2xl">⌁</div><h3 class="mt-7 text-base font-semibold">Hemat waktu persiapan</h3><p class="mt-2 text-sm leading-6 text-neutral-500">Mulai dari bank soal yang sudah dimiliki, lalu biarkan AI membantu membuat variasinya.</p></div>
-                        <div class="rounded-2xl bg-white p-5 sm:p-6"><div class="text-2xl text-[#f26a35]">◈</div><h3 class="mt-7 text-base font-semibold">Tetap sejalan dengan tujuan</h3><p class="mt-2 text-sm leading-6 text-neutral-500">Variasi soal diarahkan untuk menjaga materi, kompetensi, dan level kognitif sumber.</p></div>
-                        <div class="rounded-2xl bg-white p-5 sm:p-6"><div class="text-2xl">▤</div><h3 class="mt-7 text-base font-semibold">Guru tetap memegang kendali</h3><p class="mt-2 text-sm leading-6 text-neutral-500">Setiap hasil dapat diperiksa dan dipilih sebelum menjadi dokumen ujian.</p></div>
+            <section id="nilai" class="lx-nilai">
+                <div class="lx-wrap lx-nilai-grid">
+                    <div>
+                        <h2>Variasi ujian tanpa menulis ulang setiap soal.</h2>
+                        <p class="lx-nilai-lead">Bank soal yang sudah ada menjadi titik mulai. Guru tetap memutuskan soal mana yang masuk ke paket.</p>
+                    </div>
+                    <div>
+                        <article class="lx-nilai-item">
+                            <h3>Persiapan lebih ringkas</h3>
+                            <p>Satu berkas sumber menghasilkan beberapa versi tanpa mengetik ulang soal.</p>
+                        </article>
+                        <article class="lx-nilai-item">
+                            <h3>Kesetaraan terjaga</h3>
+                            <p>Materi, kompetensi, dan level kognitif dikunci agar bobot tiap paket tetap seimbang.</p>
+                        </article>
+                        <article class="lx-nilai-item">
+                            <h3>Keputusan di tangan guru</h3>
+                            <p>Tinjau, setujui, atau tolak tiap soal sebelum paket dan kunci diunduh.</p>
+                        </article>
                     </div>
                 </div>
             </section>
 
-            <!-- Features -->
-            <section id="fitur" class="mx-auto max-w-7xl scroll-mt-20 px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
-                <div class="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-                    <div><p class="text-xs font-semibold uppercase tracking-[0.16em] text-[#e16a3b]">Dibangun dengan proses terarah</p><h2 class="mt-4 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Bukan sekadar mengganti susunan kata.</h2><p class="mt-5 max-w-md text-sm leading-7 text-neutral-500 sm:text-base">PaketUjian membantu menghasilkan variasi soal dengan memperhatikan karakteristik soal sumber, lalu memeriksanya kembali sebelum ditinjau oleh guru.</p><a href="#cara-kerja" class="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-[#d65a2b]">Kenali prosesnya <span>↗</span></a></div>
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        <article v-for="(feature, index) in features" :key="feature.title" class="rounded-[22px] border border-neutral-200 bg-white p-5 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-neutral-200/50 sm:p-6" :class="index === 1 ? 'bg-[#fff8f4]' : ''"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff0e9] text-xl text-[#e66a37]">{{ feature.icon }}</span><h3 class="mt-6 text-base font-semibold">{{ feature.title }}</h3><p class="mt-2 text-sm leading-6 text-neutral-500">{{ feature.text }}</p></article>
+            <section id="pemeriksaan" class="lx-rail">
+                <div class="lx-wrap">
+                    <div class="lx-rail-head">
+                        <h2>Pemeriksaan sebelum soal sampai ke guru.</h2>
+                        <p>Bukan satu prompt sekali jalan. Empat tahap bekerja berurutan sebelum guru meninjau hasilnya.</p>
+                    </div>
+                    <div class="lx-bento-shell">
+                        <div class="lx-bento-grid">
+                            <article
+                                class="lx-panel"
+                                :class="{ 'is-selected': activeCheck === 0 }"
+                                tabindex="0"
+                                @click="activeCheck = 0"
+                                @keydown.enter.space.prevent="activeCheck = 0"
+                            >
+                                <h3>Beberapa agen, satu alur</h3>
+                                <p>Pekerjaan terbagi ke tahap yang jelas dari unggah hingga siap periksa.</p>
+                                <ul class="lx-flow">
+                                    <li>Mengurai teks PDF</li>
+                                    <li>Menandai soal sumber</li>
+                                    <li>Menyusun varian</li>
+                                    <li>Memeriksa dan memperbaiki</li>
+                                </ul>
+                            </article>
+                            <article
+                                class="lx-panel"
+                                :class="{ 'is-selected': activeCheck === 1 }"
+                                tabindex="0"
+                                @click="activeCheck = 1"
+                                @keydown.enter.space.prevent="activeCheck = 1"
+                            >
+                                <h3>Diperiksa tanpa melihat kunci</h3>
+                                <p>Pemeriksa menjawab soal secara terpisah dan menandai opsi yang ambigu.</p>
+                                <div class="lx-pair">
+                                    <div>
+                                        <strong>Soal varian</strong>
+                                        <i class="lx-bar"></i>
+                                        <i class="lx-bar w2"></i>
+                                    </div>
+                                    <div>
+                                        <strong>Jawaban pemeriksa</strong>
+                                        <i class="lx-bar w3"></i>
+                                    </div>
+                                </div>
+                            </article>
+                            <article
+                                class="lx-panel"
+                                :class="{ 'is-selected': activeCheck === 2 }"
+                                tabindex="0"
+                                @click="activeCheck = 2"
+                                @keydown.enter.space.prevent="activeCheck = 2"
+                            >
+                                <h3>Label sumber ikut terbawa</h3>
+                                <p>Materi, kompetensi, dan level kognitif dikunci saat varian dibuat.</p>
+                                <div class="lx-pair">
+                                    <div>
+                                        <strong>Soal asal</strong>
+                                        <div class="lx-mini"><span>Materi</span><span>Kognitif</span></div>
+                                    </div>
+                                    <div>
+                                        <strong>Varian</strong>
+                                        <div class="lx-mini"><span>Materi</span><span>Kognitif</span></div>
+                                    </div>
+                                </div>
+                            </article>
+                            <article
+                                class="lx-panel"
+                                :class="{ 'is-selected': activeCheck === 3 }"
+                                tabindex="0"
+                                @click="activeCheck = 3"
+                                @keydown.enter.space.prevent="activeCheck = 3"
+                            >
+                                <h3>Diunduh setelah disetujui</h3>
+                                <p>Paket hanya merakit soal yang disetujui, lengkap dengan kunci dan lembar jawab.</p>
+                                <ul class="lx-files">
+                                    <li>Paket ujian <span>PDF atau Word</span></li>
+                                    <li>Kunci jawaban <span>siap cetak</span></li>
+                                    <li>Lembar jawab <span>mengikuti paket</span></li>
+                                </ul>
+                            </article>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- How it works -->
-            <section id="cara-kerja" class="scroll-mt-20 bg-[#171717] py-16 text-white sm:py-24">
-                <div class="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
-                    <div class="mx-auto max-w-2xl text-center"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#ff9b72]">Alur sederhana</p><h2 class="mt-4 text-3xl font-semibold tracking-tight sm:text-5xl">Dari satu PDF menjadi beberapa paket.</h2><p class="mt-4 text-sm leading-7 text-neutral-400 sm:text-base">Proses yang terstruktur, dengan guru sebagai pengambil keputusan akhir.</p></div>
-                    <div class="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                        <article v-for="step in steps" :key="step.number" class="rounded-2xl border border-white/10 bg-white/[0.05] p-5 sm:p-6"><div class="flex items-center justify-between"><span class="text-3xl font-light tracking-tight text-[#ff9b72]">{{ step.number }}</span><span class="text-neutral-500">↗</span></div><h3 class="mt-8 text-base font-semibold">{{ step.title }}</h3><p class="mt-2 text-sm leading-6 text-neutral-400">{{ step.text }}</p></article>
+            <section id="pertanyaan" class="lx-faq">
+                <div class="lx-wrap">
+                    <h2>Sebelum mulai</h2>
+                    <div class="lx-faq-list">
+                        <article v-for="(faq, index) in faqs" :key="faq.question" class="lx-faq-item" :class="{ 'is-open': activeFaq === index }">
+                            <h3>
+                                <button type="button" :aria-expanded="activeFaq === index" @click="activeFaq = activeFaq === index ? -1 : index">
+                                    {{ faq.question }}
+                                    <svg class="lx-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                        <path d="M8 2.5v11M2.5 8h11" stroke-linecap="round" />
+                                    </svg>
+                                </button>
+                            </h3>
+                            <div class="lx-faq-a">
+                                <div><p>{{ faq.answer }}</p></div>
+                            </div>
+                        </article>
                     </div>
-                    <div class="mt-10 text-center"><Link :href="primaryHref" class="inline-flex items-center gap-3 rounded-full bg-[#f26a35] px-7 py-3.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#df5b2a]">Coba PaketUjian <span>↗</span></Link></div>
                 </div>
             </section>
 
-            <!-- FAQ -->
-            <section id="faq" class="scroll-mt-20 mx-auto max-w-4xl px-5 py-16 sm:px-8 sm:py-24">
-                <div class="text-center"><p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#e16a3b]">FAQ</p><h2 class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Pertanyaan yang sering diajukan.</h2><p class="mt-3 text-sm text-neutral-500">Hal yang perlu diketahui sebelum mulai menggunakan PaketUjian.</p></div>
-                <div class="mt-9 space-y-3">
-                    <article v-for="(faq, index) in faqs" :key="faq.question" class="overflow-hidden rounded-2xl border border-neutral-200 bg-white transition" :class="activeFaq === index ? 'border-[#f1c2ae] shadow-sm' : ''"><button class="flex w-full items-center justify-between gap-5 px-5 py-4 text-left sm:px-6" @click="activeFaq = activeFaq === index ? -1 : index"><span class="text-sm font-semibold sm:text-base">{{ faq.question }}</span><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-lg" :class="activeFaq === index ? 'bg-[#171717] text-white' : 'bg-neutral-100 text-neutral-700'">{{ activeFaq === index ? '−' : '+' }}</span></button><div v-if="activeFaq === index" class="px-5 pb-5 text-sm leading-6 text-neutral-500 sm:px-6">{{ faq.answer }}</div></article>
+            <section class="lx-close">
+                <div class="lx-wrap">
+                    <div class="lx-close-plate">
+                        <div class="lx-warp lx-warp-deep" aria-hidden="true"><div class="lx-warp__blur"></div></div>
+                        <div class="lx-tint" aria-hidden="true"></div>
+                        <div class="lx-spec" aria-hidden="true"></div>
+                        <div class="lx-rim" aria-hidden="true"></div>
+                        <div class="lx-close-copy">
+                            <img src="/images/Logo-PaketUjian.png" alt="" width="1324" height="377" />
+                            <h2>Siapkan beberapa versi ujian dari bank soal yang sudah kamu miliki.</h2>
+                            <p>Mulai dari PDF pilihan ganda. PaketUjian menemani proses dari unggah, penyusunan, tinjauan guru, sampai berkas siap diunduh.</p>
+                            <Link :href="primaryHref" class="lx-btn lx-btn-primary">{{ primaryLabel }}</Link>
+                        </div>
+                        <div class="lx-close-fans" aria-hidden="true">
+                            <article class="lx-fan"><strong>Paket A</strong><p>Setara</p><i class="lx-bar"></i></article>
+                            <article class="lx-fan"><strong>Paket B</strong><p>Setara</p><i class="lx-bar w2"></i></article>
+                            <article class="lx-fan"><strong>Paket C</strong><p>Setara</p><i class="lx-bar w3"></i></article>
+                        </div>
+                    </div>
                 </div>
-            </section>
-
-            <!-- CTA -->
-            <section class="mx-auto max-w-7xl px-5 pb-16 sm:px-8 lg:px-10 lg:pb-24">
-                <div class="relative overflow-hidden rounded-[28px] bg-[#fff2eb] px-6 py-12 text-center sm:rounded-[34px] sm:px-12 sm:py-16"><div class="absolute -right-12 -top-28 h-64 w-64 rounded-full border-[38px] border-white/50"></div><div class="absolute -bottom-36 -left-16 h-64 w-64 rounded-full border-[38px] border-white/50"></div><div class="relative mx-auto max-w-2xl"><span class="inline-flex rounded-full bg-white px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#d65a2b]">Mulai lebih praktis</span><h2 class="mt-5 text-3xl font-semibold tracking-tight sm:text-5xl">Siapkan variasi ujian dengan lebih mudah.</h2><p class="mx-auto mt-4 max-w-lg text-sm leading-7 text-neutral-600">Mulai dari bank soal yang sudah kamu punya. PaketUjian membantu proses berikutnya.</p><Link :href="primaryHref" class="mt-7 inline-flex items-center gap-3 rounded-full bg-[#171717] px-7 py-3.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-[#333]">{{ primaryLabel }} <span>↗</span></Link></div></div>
             </section>
         </main>
 
-        <footer class="border-t border-neutral-100 bg-[#fafafa]">
-            <div class="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-9 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-10">
-                <div><a href="#beranda" class="flex items-center gap-2.5"><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f26a35] font-black text-white">P</span><span class="font-bold tracking-tight">Paket<span class="text-[#f26a35]">Ujian</span></span></a><p class="mt-3 max-w-sm text-xs leading-5 text-neutral-500">Asisten penyusunan variasi paket ujian untuk membantu pekerjaan guru.</p></div>
-                <div class="flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-neutral-500"><a href="#fitur" class="hover:text-neutral-900">Fitur</a><a href="#cara-kerja" class="hover:text-neutral-900">Cara Kerja</a><a href="#faq" class="hover:text-neutral-900">FAQ</a><Link v-if="canLogin" :href="route('login')" class="hover:text-neutral-900">Masuk</Link></div>
-                <p class="text-xs text-neutral-400">© {{ new Date().getFullYear() }} PaketUjian. Dibuat untuk pendidikan.</p>
+        <footer class="lx-foot">
+            <div class="lx-wrap lx-foot-grid">
+                <div>
+                    <a href="#beranda" aria-label="PaketUjian">
+                        <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" width="1324" height="377" />
+                    </a>
+                    <p>Asisten penyusunan variasi paket ujian untuk guru.</p>
+                </div>
+                <nav aria-label="Footer">
+                    <a href="#alur">Alur</a>
+                    <a href="#nilai">Nilai</a>
+                    <a href="#pemeriksaan">Pemeriksaan</a>
+                    <a href="#pertanyaan">Pertanyaan</a>
+                    <Link v-if="canLogin && !user" :href="route('login')">Masuk</Link>
+                </nav>
+                <p class="lx-copy">© {{ year }} PaketUjian</p>
             </div>
         </footer>
     </div>

@@ -1,22 +1,26 @@
 <script setup>
-import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import { Link } from '@inertiajs/vue3';
 </script>
 
 <template>
-    <div
-        class="flex min-h-screen flex-col items-center bg-gray-100 pt-6 sm:justify-center sm:pt-0"
-    >
-        <div>
-            <Link href="/">
-                <ApplicationLogo class="h-20 w-20 fill-current text-gray-500" />
+    <div class="guest-shell">
+        <div class="guest-orb guest-orb-a" aria-hidden="true"></div>
+        <div class="guest-orb guest-orb-b" aria-hidden="true"></div>
+        <header class="guest-topbar">
+            <Link href="/" class="app-brand">
+                <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" class="app-brand-image" />
             </Link>
-        </div>
-
-        <div
-            class="mt-6 w-full overflow-hidden bg-white px-6 py-4 shadow-md sm:max-w-md sm:rounded-lg"
-        >
-            <slot />
-        </div>
+            <Link href="/" class="guest-back-link">Kembali ke beranda</Link>
+        </header>
+        <main class="guest-main">
+            <section class="guest-intro">
+                <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" class="guest-logo-large" />
+                <p class="guest-kicker">Ruang kerja PaketUjian</p>
+                <h1>Persiapkan evaluasi dengan <span>lebih terarah.</span></h1>
+                <p class="guest-description">Kelola akun dan lanjutkan perjalanan menyusun paket ujian dalam satu ruang kerja.</p>
+            </section>
+            <section class="guest-card"><slot /></section>
+        </main>
+        <footer class="guest-footer">© {{ new Date().getFullYear() }} PaketUjian. Semua hak dilindungi.</footer>
     </div>
 </template>
