@@ -177,8 +177,8 @@
 
 .lx-beam {
     position: absolute;
-    left: 8%;
-    right: 8%;
+    left: 0;
+    right: 0;
     height: 38%;
     top: -30%;
     background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.72), transparent);
@@ -372,14 +372,22 @@
 .lx-btn:active { transform: translateY(1px) scale(0.985); }
 
 .lx-btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 40px;
-    padding: 0 12px;
+    padding: 0 14px;
+    border-radius: 999px;
     color: var(--ink-soft, #3a332e);
     font-weight: 600;
     font-size: 0.92rem;
+    transition: color 0.2s var(--ease), background 0.2s var(--ease);
 }
 
-.lx-btn-quiet:hover { color: var(--orange-deep); }
+.lx-btn-quiet:hover {
+    color: var(--orange-deep);
+    background: rgba(255, 255, 255, 0.55);
+}
 
 /* ---------- Hero ---------- */
 
@@ -538,6 +546,7 @@
     border-radius: 22px;
     box-shadow: 0 24px 50px rgba(80, 42, 20, 0.12);
     isolation: isolate;
+    overflow: hidden;
 }
 
 .lx-slab__body {
