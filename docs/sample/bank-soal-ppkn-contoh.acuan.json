@@ -1,0 +1,245 @@
+{
+  "mapel": "PPKn",
+  "soal": [
+    {
+      "nomor": 1,
+      "soal": "Lambang sila ketiga Pancasila pada Garuda Pancasila adalah ...",
+      "opsi": {
+        "A": "Bintang",
+        "B": "Rantai",
+        "C": "Pohon beringin",
+        "D": "Kepala banteng",
+        "E": "Padi dan kapas"
+      },
+      "kunci": "C"
+    },
+    {
+      "nomor": 2,
+      "soal": "Hari lahir Pancasila diperingati setiap tanggal ...",
+      "opsi": {
+        "A": "1 Juni",
+        "B": "22 Juni",
+        "C": "17 Agustus",
+        "D": "18 Agustus",
+        "E": "28 Oktober"
+      },
+      "kunci": "A"
+    },
+    {
+      "nomor": 3,
+      "soal": "Rumusan Pancasila sebagai dasar negara tercantum dalam ...",
+      "opsi": {
+        "A": "Pembukaan UUD 1945 alinea pertama",
+        "B": "Pembukaan UUD 1945 alinea kedua",
+        "C": "Pembukaan UUD 1945 alinea ketiga",
+        "D": "Pasal 1 ayat (1) UUD 1945",
+        "E": "Pembukaan UUD 1945 alinea keempat"
+      },
+      "kunci": "E"
+    },
+    {
+      "nomor": 4,
+      "soal": "Semboyan Bhinneka Tunggal Ika terdapat dalam kitab ... karya Mpu Tantular.",
+      "opsi": {
+        "A": "Negarakertagama",
+        "B": "Sutasoma",
+        "C": "Pararaton",
+        "D": "Arjunawiwaha",
+        "E": "Bharatayuddha"
+      },
+      "kunci": "B"
+    },
+    {
+      "nomor": 5,
+      "soal": "Undang-Undang Dasar Negara Republik Indonesia Tahun 1945 telah diamandemen sebanyak ... kali.",
+      "opsi": {
+        "A": "Satu",
+        "B": "Dua",
+        "C": "Tiga",
+        "D": "Empat",
+        "E": "Lima"
+      },
+      "kunci": "D"
+    },
+    {
+      "nomor": 6,
+      "soal": "Ketentuan bahwa Negara Indonesia adalah negara hukum tercantum dalam ...",
+      "opsi": {
+        "A": "Pasal 1 ayat (3) UUD 1945",
+        "B": "Pasal 1 ayat (1) UUD 1945",
+        "C": "Pasal 1 ayat (2) UUD 1945",
+        "D": "Pasal 27 ayat (1) UUD 1945",
+        "E": "Pasal 31 ayat (1) UUD 1945"
+      },
+      "kunci": "A"
+    },
+    {
+      "nomor": 7,
+      "soal": "Pernyataan \"segala warga negara bersamaan kedudukannya di dalam hukum dan pemerintahan\" tercantum dalam ...",
+      "opsi": {
+        "A": "Pasal 1 ayat (2) UUD 1945",
+        "B": "Pasal 20 ayat (1) UUD 1945",
+        "C": "Pasal 29 ayat (1) UUD 1945",
+        "D": "Pasal 27 ayat (1) UUD 1945",
+        "E": "Pasal 33 ayat (1) UUD 1945"
+      },
+      "kunci": "D"
+    },
+    {
+      "nomor": 8,
+      "soal": "Dewi selalu membayar pajak kendaraan tepat waktu. Tindakan Dewi merupakan pelaksanaan ... sebagai warga negara.",
+      "opsi": {
+        "A": "Hak",
+        "B": "Wewenang",
+        "C": "Kewajiban",
+        "D": "Kebebasan",
+        "E": "Kekuasaan"
+      },
+      "kunci": "C"
+    },
+    {
+      "nomor": 9,
+      "soal": "Seorang pencuri dijatuhi hukuman penjara berdasarkan putusan pengadilan. Sanksi tersebut bersumber dari norma ...",
+      "opsi": {
+        "A": "Agama",
+        "B": "Hukum",
+        "C": "Kesusilaan",
+        "D": "Kesopanan",
+        "E": "Kebiasaan"
+      },
+      "kunci": "B"
+    },
+    {
+      "nomor": 10,
+      "soal": "Sikap bersikap adil serta menjaga keseimbangan antara hak dan kewajiban merupakan pengamalan sila ke- ...",
+      "opsi": {
+        "A": "Satu",
+        "B": "Dua",
+        "C": "Tiga",
+        "D": "Empat",
+        "E": "Lima"
+      },
+      "kunci": "E"
+    },
+    {
+      "nomor": 11,
+      "soal": "Berikut yang merupakan pengamalan sila pertama Pancasila di lingkungan sekolah adalah ...",
+      "opsi": {
+        "A": "Mengutamakan musyawarah dalam rapat kelas",
+        "B": "Menghormati teman yang beribadah sesuai agamanya",
+        "C": "Bekerja bakti membersihkan halaman sekolah",
+        "D": "Membayar iuran kas kelas tepat waktu",
+        "E": "Mengikuti upacara bendera setiap hari Senin"
+      },
+      "kunci": "B"
+    },
+    {
+      "nomor": 12,
+      "soal": "Dalam rapat OSIS, ketua mengambil keputusan setelah mendengarkan pendapat semua anggota dan mengutamakan mufakat. Sikap tersebut sesuai dengan sila ...",
+      "opsi": {
+        "A": "Ketuhanan Yang Maha Esa",
+        "B": "Kemanusiaan yang adil dan beradab",
+        "C": "Persatuan Indonesia",
+        "D": "Keadilan sosial bagi seluruh rakyat Indonesia",
+        "E": "Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan"
+      },
+      "kunci": "E"
+    },
+    {
+      "nomor": 13,
+      "soal": "Mengutamakan kepentingan bangsa dan negara di atas kepentingan pribadi merupakan pengamalan sila ...",
+      "opsi": {
+        "A": "Persatuan Indonesia",
+        "B": "Ketuhanan Yang Maha Esa",
+        "C": "Kemanusiaan yang adil dan beradab",
+        "D": "Kerakyatan yang dipimpin oleh hikmat kebijaksanaan dalam permusyawaratan/perwakilan",
+        "E": "Keadilan sosial bagi seluruh rakyat Indonesia"
+      },
+      "kunci": "A"
+    },
+    {
+      "nomor": 14,
+      "soal": "Bentuk negara Indonesia menurut Pasal 1 ayat (1) UUD 1945 adalah ...",
+      "opsi": {
+        "A": "Negara serikat",
+        "B": "Negara federasi",
+        "C": "Negara kesatuan yang berbentuk republik",
+        "D": "Monarki konstitusional",
+        "E": "Negara persemakmuran"
+      },
+      "kunci": "C"
+    },
+    {
+      "nomor": 15,
+      "soal": "Lembaga negara yang berwenang menguji undang-undang terhadap UUD 1945 adalah ...",
+      "opsi": {
+        "A": "Mahkamah Agung",
+        "B": "Dewan Perwakilan Rakyat",
+        "C": "Dewan Perwakilan Daerah",
+        "D": "Mahkamah Konstitusi",
+        "E": "Komisi Yudisial"
+      },
+      "kunci": "D"
+    },
+    {
+      "nomor": 16,
+      "soal": "Asas pemilihan umum yang menjamin pilihan seorang pemilih tidak dapat diketahui oleh orang lain adalah asas ...",
+      "opsi": {
+        "A": "Langsung",
+        "B": "Umum",
+        "C": "Bebas",
+        "D": "Jujur",
+        "E": "Rahasia"
+      },
+      "kunci": "E"
+    },
+    {
+      "nomor": 17,
+      "soal": "Sikap yang mencerminkan pengamalan Bhinneka Tunggal Ika adalah ...",
+      "opsi": {
+        "A": "Memilih teman hanya yang berasal dari suku yang sama",
+        "B": "Menolak bekerja sama dengan teman yang berbeda agama",
+        "C": "Bergotong royong dengan teman dari berbagai suku",
+        "D": "Memaksakan budaya daerah sendiri kepada orang lain",
+        "E": "Menghindari pergaulan dengan teman dari daerah lain"
+      },
+      "kunci": "C"
+    },
+    {
+      "nomor": 18,
+      "soal": "Hak asasi manusia adalah hak yang dimiliki setiap manusia sejak ...",
+      "opsi": {
+        "A": "Lahir sebagai anugerah Tuhan Yang Maha Esa",
+        "B": "Mencapai usia dewasa",
+        "C": "Memiliki kartu tanda penduduk",
+        "D": "Mulai bersekolah",
+        "E": "Mendapatkan pekerjaan"
+      },
+      "kunci": "A"
+    },
+    {
+      "nomor": 19,
+      "soal": "Rumusan Piagam Jakarta tanggal 22 Juni 1945 disusun oleh ...",
+      "opsi": {
+        "A": "PPKI",
+        "B": "BPUPKI secara keseluruhan",
+        "C": "KNIP",
+        "D": "Panitia Sembilan",
+        "E": "Panitia Delapan"
+      },
+      "kunci": "D"
+    },
+    {
+      "nomor": 20,
+      "soal": "Pengesahan UUD 1945 sebagai konstitusi negara oleh PPKI dilakukan pada tanggal ...",
+      "opsi": {
+        "A": "17 Agustus 1945",
+        "B": "18 Agustus 1945",
+        "C": "22 Juni 1945",
+        "D": "1 Juni 1945",
+        "E": "29 Agustus 1945"
+      },
+      "kunci": "B"
+    }
+  ]
+}
