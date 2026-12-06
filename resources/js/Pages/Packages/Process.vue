@@ -2,7 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Modal from '@/Components/Modal.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps({
     examPackage: {
@@ -14,6 +14,26 @@ const props = defineProps({
 const confirmDeleteOpen = ref(false);
 const cancelling = ref(false);
 const deleting = ref(false);
+
+let pollTimer = null;
+
+onMounted(() => {
+    pollTimer = setInterval(() => {
+        if (props.examPackage.status === 'queued' || props.examPackage.status === 'processing') {
+            router.reload({
+                only: ['examPackage'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
+    }, 4000);
+});
+
+onUnmounted(() => {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+    }
+});
 
 const statusMeta = computed(() => {
     const map = {

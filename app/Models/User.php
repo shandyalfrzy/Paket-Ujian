@@ -51,4 +51,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(ExamPackage::class);
     }
+
+    public function bankSoal(): HasMany
+    {
+        return $this->hasMany(BankSoal::class);
+    }
 }

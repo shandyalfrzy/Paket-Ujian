@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 const props = defineProps({
     examPackage: {
@@ -21,6 +21,34 @@ const packageLabels = computed(() => {
 const selectedLabel = ref('A');
 const selectedQuestionIndex = ref(0);
 const savingId = ref(null);
+
+const hasPendingRegeneration = computed(() => {
+    return props.questions.some(
+        (q) =>
+            (q.review_status === 'rejected' && !q.already_regenerated) ||
+            ['dibuat', 'diverifikasi', 'perlu_perbaikan'].includes(q.status),
+    );
+});
+
+let pollTimer = null;
+
+onMounted(() => {
+    pollTimer = setInterval(() => {
+        if (hasPendingRegeneration.value) {
+            router.reload({
+                only: ['questions'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }
+    }, 4000);
+});
+
+onUnmounted(() => {
+    if (pollTimer) {
+        clearInterval(pollTimer);
+    }
+});
 
 const filteredQuestions = computed(() => {
     return props.questions.filter((q) => q.package_label === selectedLabel.value);
