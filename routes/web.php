@@ -27,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/packages/{package}', [BankSoalController::class, 'show'])->name('packages.show');
     Route::get('/packages/{package}/review', [BankSoalController::class, 'review'])->name('packages.review');
     Route::patch('/packages/{package}/questions/{question}', [BankSoalController::class, 'reviewQuestion'])->name('packages.questions.review');
+    Route::post('/packages/{package}/questions/approve-all', [BankSoalController::class, 'approveAll'])->name('packages.questions.approve-all');
     Route::post('/packages/{package}/assemble', [BankSoalController::class, 'assemble'])->name('packages.assemble');
     Route::get('/packages/{package}/export/{paketKode}/{type}/{format}', [BankSoalController::class, 'export'])->name('packages.export');
     Route::post('/packages/{package}/cancel', [BankSoalController::class, 'cancel'])->name('packages.cancel');

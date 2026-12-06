@@ -110,12 +110,14 @@ class PaketExportAndDemoTest extends TestCase
         $sampleRes = $this->actingAs($user)->get(route('packages.demo.pdf'));
         $sampleRes->assertOk();
 
+        $this->actingAs($user)
+            ->post(route('packages.questions.approve-all', $bankSoal))
+            ->assertRedirect();
+
+        $this->assertSame(6, $bankSoal->soalVarian()->where('keputusan_guru', 'approved')->count());
+
         // Setujui semua varian Paket A lalu rakit (F8)
         $paketA = $bankSoal->paket()->where('kode', 'A')->firstOrFail();
-        $paketA->soalVarian()->update([
-            'keputusan_guru' => 'approved',
-            'status' => SoalVarian::STATUS_DISETUJUI,
-        ]);
 
         $this->actingAs($user)
             ->post(route('packages.assemble', $bankSoal))

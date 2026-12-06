@@ -22,6 +22,7 @@ const selectedLabel = ref('A');
 const selectedQuestionIndex = ref(0);
 const savingId = ref(null);
 const assembling = ref(false);
+const approvingAll = ref(false);
 
 const approvedCount = computed(() => {
     return props.questions.filter((q) => q.review_status === 'approved').length;
@@ -30,6 +31,36 @@ const approvedCount = computed(() => {
 const selectedApprovedCount = computed(() => {
     return filteredQuestions.value.filter((q) => q.review_status === 'approved').length;
 });
+
+const hasUnapprovedQuestions = computed(() => {
+    return props.questions.some(
+        (q) => q.review_status !== 'approved' && q.verification_status !== 'failed',
+    );
+});
+
+function prevQuestion() {
+    if (selectedQuestionIndex.value > 0) {
+        selectedQuestionIndex.value -= 1;
+    }
+}
+
+function nextQuestion() {
+    if (selectedQuestionIndex.value < filteredQuestions.value.length - 1) {
+        selectedQuestionIndex.value += 1;
+    }
+}
+
+function approveAllQuestions() {
+    approvingAll.value = true;
+    router.post(
+        route('packages.questions.approve-all', props.examPackage.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => { approvingAll.value = false; },
+        },
+    );
+}
 
 function assemblePackages() {
     assembling.value = true;
@@ -143,9 +174,20 @@ const reviewStatusLabel = {
                     </button>
                 </div>
 
-                <p class="text-sm text-[#5e564e]">
-                    {{ filteredQuestions.length }} soal pada Paket {{ selectedLabel }}
-                </p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <p class="text-sm text-[#5e564e]">
+                        {{ filteredQuestions.length }} soal pada Paket {{ selectedLabel }}
+                    </p>
+                    <button
+                        v-if="props.questions.length > 0"
+                        type="button"
+                        class="pu-btn pu-btn-primary pu-btn-sm"
+                        :disabled="approvingAll || !hasUnapprovedQuestions"
+                        @click="approveAllQuestions"
+                    >
+                        {{ approvingAll ? 'Menyetujui...' : (hasUnapprovedQuestions ? 'Setujui semua soal' : 'Semua soal disetujui') }}
+                    </button>
+                </div>
             </div>
 
             <section v-if="filteredQuestions.length === 0" class="pu-card p-10 text-center">
@@ -237,7 +279,23 @@ const reviewStatusLabel = {
                         <p class="text-sm text-[#5e564e]">
                             Kunci jawaban: <strong class="text-[#1c1714]">{{ currentQuestion.answer_key }}</strong>
                         </p>
-                        <div class="flex items-center gap-2.5">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button
+                                type="button"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                                :disabled="selectedQuestionIndex <= 0"
+                                @click="prevQuestion"
+                            >
+                                Sebelumnya
+                            </button>
+                            <button
+                                type="button"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                                :disabled="selectedQuestionIndex >= filteredQuestions.length - 1"
+                                @click="nextQuestion"
+                            >
+                                Berikutnya
+                            </button>
                             <button
                                 type="button"
                                 class="pu-btn pu-btn-danger pu-btn-sm"

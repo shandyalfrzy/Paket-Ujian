@@ -181,6 +181,28 @@ class BankSoalController extends Controller
         return back();
     }
 
+    public function approveAll(Request $request, BankSoal $package): RedirectResponse
+    {
+        abort_if($package->user_id !== $request->user()->id, 403);
+
+        $query = $package->soalVarian()
+            ->where('status', '!=', SoalVarian::STATUS_GAGAL);
+
+        if ($label = $request->input('package_label')) {
+            $paketIds = $package->paket()
+                ->where('kode', strtoupper((string) $label))
+                ->pluck('id');
+            $query->whereIn('paket_id', $paketIds);
+        }
+
+        $query->update([
+            'keputusan_guru' => 'approved',
+            'status' => SoalVarian::STATUS_DISETUJUI,
+        ]);
+
+        return back();
+    }
+
     public function assemble(Request $request, BankSoal $package, PaketAssemblerService $assembler): RedirectResponse
     {
         abort_if($package->user_id !== $request->user()->id, 403);
