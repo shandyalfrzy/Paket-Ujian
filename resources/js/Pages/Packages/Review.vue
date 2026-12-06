@@ -21,6 +21,27 @@ const packageLabels = computed(() => {
 const selectedLabel = ref('A');
 const selectedQuestionIndex = ref(0);
 const savingId = ref(null);
+const assembling = ref(false);
+
+const approvedCount = computed(() => {
+    return props.questions.filter((q) => q.review_status === 'approved').length;
+});
+
+const selectedApprovedCount = computed(() => {
+    return filteredQuestions.value.filter((q) => q.review_status === 'approved').length;
+});
+
+function assemblePackages() {
+    assembling.value = true;
+    router.post(
+        route('packages.assemble', props.examPackage.id),
+        {},
+        {
+            preserveScroll: true,
+            onFinish: () => { assembling.value = false; },
+        },
+    );
+}
 
 const hasPendingRegeneration = computed(() => {
     return props.questions.some(
@@ -237,6 +258,87 @@ const reviewStatusLabel = {
                     </div>
                 </section>
             </div>
+
+            <section v-if="filteredQuestions.length > 0" class="pu-card p-6 sm:p-7">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#342418]/10 pb-4">
+                    <div>
+                        <h2 class="text-base font-semibold text-[#1c1714]">
+                            Rakit &amp; Unduh Paket {{ selectedLabel }}
+                        </h2>
+                        <p class="mt-0.5 text-sm text-[#5e564e]">
+                            {{ selectedApprovedCount }} dari {{ filteredQuestions.length }} soal pada Paket {{ selectedLabel }} disetujui (total {{ approvedCount }} soal disetujui di semua paket).
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        class="pu-btn pu-btn-primary pu-btn-sm"
+                        :disabled="assembling || approvedCount === 0"
+                        @click="assemblePackages"
+                    >
+                        {{ assembling ? 'Merakit paket...' : (examPackage.status === 'completed' ? 'Rakit ulang paket' : 'Rakit & Selesaikan Paket') }}
+                    </button>
+                </div>
+
+                <div v-if="selectedApprovedCount === 0" class="mt-4 text-sm text-[#5e564e]">
+                    Setujui minimal 1 soal pada Paket {{ selectedLabel }} untuk mengunduh soal, kunci jawaban, dan lembar jawab.
+                </div>
+
+                <div v-else class="mt-5 grid gap-4 sm:grid-cols-3">
+                    <div class="rounded-2xl border border-[#342418]/10 bg-white/75 p-4 space-y-3">
+                        <p class="text-sm font-semibold text-[#1c1714]">Naskah Soal (Paket {{ selectedLabel }})</p>
+                        <div class="flex flex-wrap gap-2">
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'soal', format: 'pdf' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh PDF
+                            </a>
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'soal', format: 'docx' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh Word
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-[#342418]/10 bg-white/75 p-4 space-y-3">
+                        <p class="text-sm font-semibold text-[#1c1714]">Kunci Jawaban (Paket {{ selectedLabel }})</p>
+                        <div class="flex flex-wrap gap-2">
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'kunci', format: 'pdf' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh PDF
+                            </a>
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'kunci', format: 'docx' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh Word
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-[#342418]/10 bg-white/75 p-4 space-y-3">
+                        <p class="text-sm font-semibold text-[#1c1714]">Lembar Jawab (Paket {{ selectedLabel }})</p>
+                        <div class="flex flex-wrap gap-2">
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'lembar_jawab', format: 'pdf' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh PDF
+                            </a>
+                            <a
+                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'lembar_jawab', format: 'docx' })"
+                                class="pu-btn pu-btn-secondary pu-btn-sm"
+                            >
+                                Unduh Word
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
     </AuthenticatedLayout>
 </template>
