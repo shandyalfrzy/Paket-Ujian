@@ -51,7 +51,7 @@ Jika skrip `composer run dev` tidak tersedia, jalankan di tiga terminal terpisah
 
 ```bash
 php artisan serve
-php artisan queue:work
+php artisan queue:work --timeout=300 --tries=1
 npm run dev
 ```
 

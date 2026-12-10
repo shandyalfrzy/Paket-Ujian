@@ -2,41 +2,30 @@
 
 namespace App\Jobs;
 
-use App\Agents\AgentAnalisis;
-use App\Agents\AgentGenerate;
 use App\Agents\AgentParser;
-use App\Agents\AgentPerbaiki;
-use App\Agents\AgentVerifikasi;
 use App\Models\BankSoal;
 use App\Models\Paket;
-use App\Models\SoalVarian;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Bus;
 use Throwable;
 
 class ProsesBankSoalJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public const MAX_REPAIR_ATTEMPTS = 2;
-
-    public int $timeout = 900;
+    public int $timeout = 300;
     public int $tries = 1;
 
     public function __construct(
         public readonly int $bankSoalId,
     ) {}
 
-    public function handle(
-        AgentParser $parser,
-        AgentAnalisis $analisis,
-        AgentGenerate $generator,
-        AgentVerifikasi $verifikator,
-        AgentPerbaiki $perbaiki,
-    ): void {
+    public function handle(AgentParser $parser): void
+    {
         $bankSoal = BankSoal::find($this->bankSoalId);
         if (!$bankSoal || $bankSoal->status === BankSoal::STATUS_CANCELLED) {
             return;
@@ -48,48 +37,39 @@ class ProsesBankSoalJob implements ShouldQueue
         ]);
 
         try {
-            // [1] PARSING (F2)
             $soalSumberList = $parser->parse($bankSoal);
 
-            // Siapkan paket A, B, (C)
             $kodePaket = $bankSoal->jumlah_versi === 3 ? ['A', 'B', 'C'] : ['A', 'B'];
-            $paketList = collect();
             foreach ($kodePaket as $kode) {
-                $paketList->push(
-                    Paket::firstOrCreate(
-                        ['bank_soal_id' => $bankSoal->id, 'kode' => $kode],
-                        ['status' => Paket::STATUS_DRAFT],
-                    )
+                Paket::firstOrCreate(
+                    ['bank_soal_id' => $bankSoal->id, 'kode' => $kode],
+                    ['status' => Paket::STATUS_DRAFT],
                 );
             }
 
-            // [2] ANALISIS (F3) + [3] GENERATE (F4) + [4]-[5] VERIFIKASI & PERBAIKI (F5)
+            if ($this->isCancelled($bankSoal)) {
+                return;
+            }
+
+            $jobs = [];
             foreach ($soalSumberList as $soalSumber) {
-                if ($this->isCancelled($bankSoal)) {
-                    return;
-                }
+                $jobs[] = new ProsesSoalJob($soalSumber->id);
+            }
+            $jobs[] = new SelesaikanBankSoalJob($bankSoal->id);
 
-                $soalSumber = $analisis->analyze($soalSumber);
-                $existingStems = [];
+            $bankSoalId = $bankSoal->id;
 
-                foreach ($paketList as $paket) {
-                    if ($this->isCancelled($bankSoal)) {
-                        return;
+            Bus::chain($jobs)
+                ->catch(function (Throwable $e) use ($bankSoalId): void {
+                    $bank = BankSoal::find($bankSoalId);
+                    if ($bank && $bank->status !== BankSoal::STATUS_CANCELLED) {
+                        $bank->update([
+                            'status' => BankSoal::STATUS_FAILED,
+                            'pesan_error' => $e->getMessage(),
+                        ]);
                     }
-
-                    $varian = $generator->generate($soalSumber, $paket, $existingStems);
-                    $existingStems[] = $varian->pertanyaan;
-
-                    $this->verifyWithRepairLoop($varian, $verifikator, $perbaiki);
-                }
-            }
-
-            if (!$this->isCancelled($bankSoal)) {
-                $bankSoal->update([
-                    'status' => BankSoal::STATUS_REVIEW_READY,
-                    'pesan_error' => null,
-                ]);
-            }
+                })
+                ->dispatch();
         } catch (Throwable $e) {
             $bankSoal->update([
                 'status' => BankSoal::STATUS_FAILED,
@@ -98,31 +78,13 @@ class ProsesBankSoalJob implements ShouldQueue
         }
     }
 
-    private function verifyWithRepairLoop(
-        SoalVarian $varian,
-        AgentVerifikasi $verifikator,
-        AgentPerbaiki $perbaiki,
-    ): void {
-        for ($repairAttempt = 0; $repairAttempt <= self::MAX_REPAIR_ATTEMPTS; $repairAttempt++) {
-            $hasil = $verifikator->verify($varian);
-
-            if ($hasil['lolos']) {
-                $varian->update([
-                    'status' => SoalVarian::STATUS_LOLOS,
-                    'alasan_gagal' => null,
-                ]);
-
-                return;
-            }
-
-            if ($repairAttempt < self::MAX_REPAIR_ATTEMPTS) {
-                $varian = $perbaiki->repair($varian, $hasil['alasan']);
-                continue;
-            }
-
-            $varian->update([
-                'status' => SoalVarian::STATUS_GAGAL,
-                'alasan_gagal' => $hasil['alasan'],
+    public function failed(Throwable $e): void
+    {
+        $bankSoal = BankSoal::find($this->bankSoalId);
+        if ($bankSoal && $bankSoal->status !== BankSoal::STATUS_CANCELLED) {
+            $bankSoal->update([
+                'status' => BankSoal::STATUS_FAILED,
+                'pesan_error' => $e->getMessage() !== '' ? $e->getMessage() : 'Pemrosesan bank soal gagal atau melebihi batas waktu.',
             ]);
         }
     }

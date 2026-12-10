@@ -39,6 +39,7 @@ return [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
         'verifier_model' => env('GEMINI_VERIFIER_MODEL', 'gemini-3.5-flash-lite'),
+        'call_delay_seconds' => (int) env('GEMINI_CALL_DELAY_SECONDS', 3),
     ],
 
 ];

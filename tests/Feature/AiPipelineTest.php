@@ -3,13 +3,19 @@
 namespace Tests\Feature;
 
 use App\Jobs\ProsesBankSoalJob;
+use App\Jobs\ProsesSoalJob;
+use App\Jobs\SelesaikanBankSoalJob;
 use App\Models\BankSoal;
 use App\Models\LlmLog;
+use App\Models\Paket;
+use App\Models\SoalSumber;
 use App\Models\SoalVarian;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Tests\TestCase;
 
 class AiPipelineTest extends TestCase
@@ -231,6 +237,166 @@ class AiPipelineTest extends TestCase
         $bankSoal->refresh();
         $this->assertSame(BankSoal::STATUS_FAILED, $bankSoal->status);
         $this->assertStringContainsString('skema', strtolower((string) $bankSoal->pesan_error));
+    }
+
+    public function test_proses_bank_soal_job_dispatches_per_question_chain(): void
+    {
+        Bus::fake([ProsesSoalJob::class, SelesaikanBankSoalJob::class]);
+
+        $user = User::factory()->create();
+        $bankSoal = BankSoal::create([
+            'user_id' => $user->id,
+            'judul' => 'Uji Chain',
+            'mata_pelajaran' => 'PPKn',
+            'kurikulum' => 'Merdeka',
+            'jumlah_versi' => 2,
+            'nama_berkas' => 'chain.pdf',
+            'path_berkas' => 'bank-soal/1/chain.pdf',
+            'ukuran_berkas' => 1024,
+            'teks_ekstrak' => '1. Soal satu. A. 1 B. 2 C. 3 D. 4 E. 5 Kunci: A',
+            'status' => BankSoal::STATUS_QUEUED,
+        ]);
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::response(
+                $this->geminiJsonResponse([
+                    'soal' => [[
+                        'nomor' => 1,
+                        'pertanyaan' => 'Soal satu',
+                        'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+                        'kunci' => 'A',
+                    ]],
+                ])
+            ),
+        ]);
+
+        ProsesBankSoalJob::dispatchSync($bankSoal->id);
+
+        Bus::assertChained([
+            ProsesSoalJob::class,
+            SelesaikanBankSoalJob::class,
+        ]);
+    }
+
+    public function test_running_proses_soal_job_twice_is_idempotent(): void
+    {
+        $user = User::factory()->create();
+        $bankSoal = BankSoal::create([
+            'user_id' => $user->id,
+            'judul' => 'Uji Idempotent',
+            'mata_pelajaran' => 'PPKn',
+            'kurikulum' => 'Merdeka',
+            'jumlah_versi' => 2,
+            'nama_berkas' => 'idemp.pdf',
+            'path_berkas' => 'bank-soal/1/idemp.pdf',
+            'ukuran_berkas' => 1024,
+            'teks_ekstrak' => '1. Soal',
+            'status' => BankSoal::STATUS_PROCESSING,
+        ]);
+
+        Paket::create(['bank_soal_id' => $bankSoal->id, 'kode' => 'A', 'status' => Paket::STATUS_DRAFT]);
+        Paket::create(['bank_soal_id' => $bankSoal->id, 'kode' => 'B', 'status' => Paket::STATUS_DRAFT]);
+
+        $soalSumber = SoalSumber::create([
+            'bank_soal_id' => $bankSoal->id,
+            'nomor' => 1,
+            'pertanyaan' => 'Soal sumber',
+            'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+            'kunci' => 'A',
+        ]);
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push($this->geminiJsonResponse(['materi' => 'M1', 'kompetensi' => 'K1', 'level_kognitif' => 'C2']))
+                ->push($this->geminiJsonResponse([
+                    'pertanyaan' => 'Varian A',
+                    'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+                    'kunci' => 'A',
+                ]))
+                ->push($this->geminiJsonResponse(['jawaban' => 'A', 'ambigu' => false, 'alasan' => 'OK']))
+                ->push($this->geminiJsonResponse([
+                    'pertanyaan' => 'Varian B',
+                    'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+                    'kunci' => 'A',
+                ]))
+                ->push($this->geminiJsonResponse(['jawaban' => 'A', 'ambigu' => false, 'alasan' => 'OK'])),
+        ]);
+
+        ProsesSoalJob::dispatchSync($soalSumber->id);
+        $this->assertCount(2, $bankSoal->soalVarian()->get());
+        $this->assertSame(5, LlmLog::where('bank_soal_id', $bankSoal->id)->count());
+
+        // Jalankan ulang: analisis sudah di-cache dan kedua varian sudah lolos, tidak boleh memanggil LLM atau membuat varian baru
+        ProsesSoalJob::dispatchSync($soalSumber->id);
+        $this->assertCount(2, $bankSoal->soalVarian()->get());
+        $this->assertSame(5, LlmLog::where('bank_soal_id', $bankSoal->id)->count());
+    }
+
+    public function test_failure_in_proses_soal_job_marks_bank_soal_failed_with_message(): void
+    {
+        $user = User::factory()->create();
+        $bankSoal = BankSoal::create([
+            'user_id' => $user->id,
+            'judul' => 'Uji Gagal Tengah',
+            'mata_pelajaran' => 'PPKn',
+            'kurikulum' => 'Merdeka',
+            'jumlah_versi' => 2,
+            'nama_berkas' => 'fail.pdf',
+            'path_berkas' => 'bank-soal/1/fail.pdf',
+            'ukuran_berkas' => 1024,
+            'teks_ekstrak' => '1. Soal',
+            'status' => BankSoal::STATUS_PROCESSING,
+        ]);
+
+        $soalSumber = SoalSumber::create([
+            'bank_soal_id' => $bankSoal->id,
+            'nomor' => 1,
+            'pertanyaan' => 'Soal sumber',
+            'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+            'kunci' => 'A',
+        ]);
+
+        $job = new ProsesSoalJob($soalSumber->id);
+        $job->failed(new RuntimeException('Batas waktu job terlampaui.'));
+
+        $bankSoal->refresh();
+        $this->assertSame(BankSoal::STATUS_FAILED, $bankSoal->status);
+        $this->assertSame('Batas waktu job terlampaui.', $bankSoal->pesan_error);
+    }
+
+    public function test_cancelled_bank_soal_stops_proses_soal_job(): void
+    {
+        Http::fake();
+
+        $user = User::factory()->create();
+        $bankSoal = BankSoal::create([
+            'user_id' => $user->id,
+            'judul' => 'Uji Dibatalkan',
+            'mata_pelajaran' => 'PPKn',
+            'kurikulum' => 'Merdeka',
+            'jumlah_versi' => 2,
+            'nama_berkas' => 'cancel.pdf',
+            'path_berkas' => 'bank-soal/1/cancel.pdf',
+            'ukuran_berkas' => 1024,
+            'teks_ekstrak' => '1. Soal',
+            'status' => BankSoal::STATUS_CANCELLED,
+        ]);
+
+        Paket::create(['bank_soal_id' => $bankSoal->id, 'kode' => 'A', 'status' => Paket::STATUS_DRAFT]);
+
+        $soalSumber = SoalSumber::create([
+            'bank_soal_id' => $bankSoal->id,
+            'nomor' => 1,
+            'pertanyaan' => 'Soal sumber',
+            'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+            'kunci' => 'A',
+        ]);
+
+        ProsesSoalJob::dispatchSync($soalSumber->id);
+
+        Http::assertNothingSent();
+        $this->assertCount(0, $bankSoal->soalVarian()->get());
+        $this->assertSame(BankSoal::STATUS_CANCELLED, $bankSoal->fresh()->status);
     }
 
     /**
