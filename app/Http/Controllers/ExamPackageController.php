@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExamPackage;
 use App\Models\ExamQuestion;
+use App\Services\MapelProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -80,7 +81,10 @@ class ExamPackageController extends Controller
 
     public function create(): Response
     {
-        return Inertia::render('Packages/Create');
+        return Inertia::render('Packages/Create', [
+            'mapelOptions' => MapelProfile::opsiUntukForm(),
+            'mapelHitungWarning' => config('mapel.peringatan_hitung'),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

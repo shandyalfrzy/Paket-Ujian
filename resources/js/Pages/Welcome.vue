@@ -349,7 +349,7 @@ onUnmounted(() => {
                         <article class="lx-pdf">
                             <header>
                                 <span>Bank soal</span>
-                                <span>PPKn</span>
+                                <span>Semua mapel</span>
                             </header>
                             <div v-for="item in questions" :key="item.n" class="lx-q">
                                 <b>{{ item.n }}</b>

@@ -4,6 +4,7 @@ namespace App\Agents;
 
 use App\Contracts\LlmClient;
 use App\Models\SoalVarian;
+use App\Services\MapelProfile;
 
 class AgentVerifikasi
 {
@@ -25,10 +26,15 @@ class AgentVerifikasi
             $opsiLines[] = "{$huruf}. {$teks}";
         }
         $opsiText = implode("\n", $opsiLines);
+        $rawMapel = $varian->bankSoal?->mata_pelajaran;
+        $mapel = MapelProfile::nama($rawMapel);
+        $panduan = MapelProfile::panduan($rawMapel);
 
         $prompt = <<<PROMPT
-Anda adalah agen verifikasi soal ujian pilihan ganda SMA.
+Anda adalah agen verifikasi soal ujian pilihan ganda SMA ({$mapel}).
+Panduan mata pelajaran: {$panduan}
 Jawab soal berikut secara mandiri TANPA mengetahui kunci jawaban, lalu nilai apakah ada opsi yang ambigu atau lebih dari satu jawaban benar.
+Jika jawaban bergantung pada fakta yang tidak yakin atau tidak dapat dipastikan kebenarannya, tandai ambigu sebagai true.
 
 Kembalikan HANYA JSON valid dengan skema:
 {

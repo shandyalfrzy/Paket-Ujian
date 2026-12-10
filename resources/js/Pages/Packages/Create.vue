@@ -1,7 +1,18 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+
+const props = defineProps({
+    mapelOptions: {
+        type: Array,
+        default: () => [],
+    },
+    mapelHitungWarning: {
+        type: String,
+        default: '',
+    },
+});
 
 const form = useForm({
     title: '',
@@ -13,6 +24,27 @@ const form = useForm({
 const isDragging = ref(false);
 const clientError = ref('');
 const fileInput = ref(null);
+
+function escapeRegExp(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const isMapelHitung = computed(() => {
+    const input = form.subject.trim();
+    if (!input) return false;
+
+    for (const item of props.mapelOptions) {
+        const candidates = [item.nama, ...(item.alias || [])];
+        for (const candidate of candidates) {
+            const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(candidate)}(?![\\p{L}\\p{N}_])`, 'iu');
+            if (pattern.test(input)) {
+                return item.kelompok === 'hitung';
+            }
+        }
+    }
+
+    return false;
+});
 
 function formatBytes(bytes) {
     if (!bytes) return '0 B';
@@ -194,7 +226,7 @@ function submit() {
                                     v-model="form.title"
                                     type="text"
                                     class="pu-input"
-                                    placeholder="Contoh: UAS PPKn Kelas XI"
+                                    placeholder="Contoh: UAS Sejarah Kelas XI"
                                     required
                                 />
                                 <p v-if="form.errors.title" class="pu-error">{{ form.errors.title }}</p>
@@ -206,9 +238,22 @@ function submit() {
                                     id="subject"
                                     v-model="form.subject"
                                     type="text"
+                                    list="mapel-options"
                                     class="pu-input"
-                                    placeholder="Contoh: PPKn / Bahasa Indonesia"
+                                    placeholder="Contoh: Sejarah, Biologi, atau mapel lain"
                                 />
+                                <datalist id="mapel-options">
+                                    <option v-for="item in mapelOptions" :key="item.nama" :value="item.nama" />
+                                </datalist>
+                                <p class="mt-1 text-xs text-[#5e564e]">
+                                    Semua mata pelajaran bisa diproses. Pilih dari daftar atau ketik langsung nama mata pelajaran.
+                                </p>
+                                <p
+                                    v-if="isMapelHitung && mapelHitungWarning"
+                                    class="mt-2 rounded-xl border border-amber-300/80 bg-amber-50/90 px-3 py-2 text-xs text-amber-900"
+                                >
+                                    {{ mapelHitungWarning }}
+                                </p>
                                 <p v-if="form.errors.subject" class="pu-error">{{ form.errors.subject }}</p>
                             </div>
                         </div>

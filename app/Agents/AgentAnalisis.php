@@ -4,6 +4,7 @@ namespace App\Agents;
 
 use App\Contracts\LlmClient;
 use App\Models\SoalSumber;
+use App\Services\MapelProfile;
 
 class AgentAnalisis
 {
@@ -22,7 +23,7 @@ class AgentAnalisis
         }
 
         $opsiText = $this->formatOpsi($soalSumber->opsi ?? []);
-        $mapel = $soalSumber->bankSoal?->mata_pelajaran ?: 'Umum';
+        $mapel = MapelProfile::nama($soalSumber->bankSoal?->mata_pelajaran);
         $kurikulum = $soalSumber->bankSoal?->kurikulum ?: 'Merdeka';
 
         $prompt = <<<PROMPT

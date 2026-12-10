@@ -6,6 +6,7 @@ use App\Contracts\LlmClient;
 use App\Models\Paket;
 use App\Models\SoalSumber;
 use App\Models\SoalVarian;
+use App\Services\MapelProfile;
 use RuntimeException;
 
 class AgentGenerate
@@ -22,7 +23,9 @@ class AgentGenerate
     public function generate(SoalSumber $soalSumber, Paket $paket, array $existingVariantStems = []): SoalVarian
     {
         $opsiText = $this->formatOpsi($soalSumber->opsi ?? []);
-        $mapel = $soalSumber->bankSoal?->mata_pelajaran ?: 'PPKn';
+        $rawMapel = $soalSumber->bankSoal?->mata_pelajaran;
+        $mapel = MapelProfile::nama($rawMapel);
+        $panduan = MapelProfile::panduan($rawMapel);
         $kurikulum = $soalSumber->bankSoal?->kurikulum ?: 'Merdeka';
         $hindari = empty($existingVariantStems)
             ? 'Tidak ada.'
@@ -37,10 +40,14 @@ Label yang DIKUNCI (wajib dipertahankan):
 - Kompetensi: {$soalSumber->kompetensi}
 - Level kognitif: {$soalSumber->level_kognitif}
 
+Panduan mata pelajaran ({$mapel}):
+{$panduan}
+
 Aturan wajib:
 - Dilarang menyalin atau hanya mengganti 1-2 kata dari soal sumber.
 - Dilarang mengulang varian sebelumnya:{$hindari}
 - Hanya ada SATU jawaban yang benar dan tidak ambigu; pengecoh harus masuk akal.
+- Dilarang menggunakan opsi "semua jawaban benar" atau "tidak ada jawaban yang benar" (atau variasi sejenisnya).
 - Kembalikan HANYA JSON valid dengan skema:
 {
   "pertanyaan": "teks pertanyaan baru",

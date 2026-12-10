@@ -4,6 +4,7 @@ namespace App\Agents;
 
 use App\Contracts\LlmClient;
 use App\Models\SoalVarian;
+use App\Services\MapelProfile;
 use RuntimeException;
 
 class AgentPerbaiki
@@ -28,9 +29,13 @@ class AgentPerbaiki
             $opsiLines[] = "{$huruf}. {$teks}";
         }
         $opsiText = implode("\n", $opsiLines);
+        $rawMapel = $varian->bankSoal?->mata_pelajaran;
+        $mapel = MapelProfile::nama($rawMapel);
+        $panduan = MapelProfile::panduan($rawMapel);
 
         $prompt = <<<PROMPT
-Anda adalah agen perbaikan soal pilihan ganda SMA.
+Anda adalah agen perbaikan soal pilihan ganda SMA ({$mapel}).
+Panduan mata pelajaran: {$panduan}
 Perbaiki soal varian berikut agar tidak ambigu, faktual, hanya punya SATU jawaban benar yang jelas, dan tetap sesuai label materi/kompetensi/level kognitif.
 
 Label yang dikunci:

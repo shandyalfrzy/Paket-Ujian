@@ -28,7 +28,7 @@ class AgentParser
         }
 
         $prompt = <<<PROMPT
-Anda adalah agen parser bank soal pilihan ganda Bahasa Indonesia (SMA/sederajat).
+Anda adalah agen parser bank soal pilihan ganda berbahasa Indonesia (SMA/sederajat). Mata pelajaran bisa apa saja.
 Tugas Anda: ekstrak seluruh soal pilihan ganda dari teks berikut ke format JSON persis seperti skema ini:
 {
   "soal": [
