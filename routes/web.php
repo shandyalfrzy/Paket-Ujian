@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BankSoalController;
 use App\Http\Controllers\ExamPackageController;
+use App\Http\Controllers\KoreksiController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/packages/{package}/export/{paketKode}/{type}/{format}', [BankSoalController::class, 'export'])->name('packages.export');
     Route::post('/packages/{package}/cancel', [BankSoalController::class, 'cancel'])->name('packages.cancel');
     Route::delete('/packages/{package}', [BankSoalController::class, 'destroy'])->name('packages.destroy');
+
+    Route::get('/koreksi', [KoreksiController::class, 'index'])->name('koreksi.index');
+    Route::get('/koreksi/create', [KoreksiController::class, 'create'])->name('koreksi.create');
+    Route::post('/koreksi', [KoreksiController::class, 'store'])->name('koreksi.store');
+    Route::get('/koreksi/{unggahan}', [KoreksiController::class, 'show'])->name('koreksi.show');
+    Route::get('/koreksi/{unggahan}/hasil', [KoreksiController::class, 'hasil'])->name('koreksi.hasil');
+    Route::get('/koreksi/{unggahan}/hasil/csv', [KoreksiController::class, 'exportCsv'])->name('koreksi.hasil.csv');
+    Route::patch('/koreksi/{unggahan}/lembar/{lembar}', [KoreksiController::class, 'konfirmasi'])->name('koreksi.lembar.konfirmasi');
+    Route::get('/koreksi/{unggahan}/lembar/{lembar}/gambar', [KoreksiController::class, 'gambar'])->name('koreksi.lembar.gambar');
+    Route::get('/koreksi/{unggahan}/lembar/{lembar}/debug', [KoreksiController::class, 'debug'])->name('koreksi.lembar.debug');
 });
 
 Route::middleware('auth')->group(function () {

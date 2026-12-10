@@ -141,6 +141,13 @@ function deletePackage() {
                         Kembali ke riwayat
                     </Link>
                     <Link
+                        v-if="examPackage.status === 'completed'"
+                        :href="route('koreksi.create', { bank_soal_id: examPackage.id })"
+                        class="pu-btn pu-btn-secondary pu-btn-sm"
+                    >
+                        Koreksi
+                    </Link>
+                    <Link
                         :href="route('packages.review', examPackage.id)"
                         class="pu-btn pu-btn-primary pu-btn-sm"
                     >

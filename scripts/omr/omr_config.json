@@ -1,0 +1,42 @@
+{
+    "_catatan": "Nilai awal hasil tebakan dan uji sintetis. BELUM dikalibrasi dengan foto lembar jawab nyata.",
+    "skala_px_per_mm": 10,
+    "deteksi": {
+        "sisi_panjang_kerja_px": 1600,
+        "kernel_latar_frac": 0.06,
+        "ambang_biner": 0.55,
+        "luas_penanda_min_frac": 0.00015,
+        "luas_penanda_max_frac": 0.02,
+        "rasio_sisi_min": 0.55,
+        "isi_kotak_min": 0.84,
+        "padat_penanda_min": 0.85,
+        "maks_kandidat": 14,
+        "rasio_luas_penanda_maks": 3.5,
+        "toleransi_rasio_kotak": 0.4,
+        "px_per_mm_min": 3.0
+    },
+    "orientasi": {
+        "ambang_gelap": 0.45
+    },
+    "kewajaran": {
+        "sudut_min_derajat": 55,
+        "sudut_max_derajat": 125,
+        "gelap_penanda_min": 0.45,
+        "luas_lembar_min_frac": 0.08
+    },
+    "ketajaman_min": 0.004,
+    "bulatan": {
+        "rasio_area_dalam": 0.6,
+        "cari_geser_mm": 1.2,
+        "skor_cincin_min": 0.15
+    },
+    "ambang": {
+        "terisi": 0.3,
+        "ragu": 0.15,
+        "selisih_dominan": 0.2
+    },
+    "debug": {
+        "skala": 0.5,
+        "kualitas_jpg": 85
+    }
+}

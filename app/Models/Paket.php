@@ -31,4 +31,9 @@ class Paket extends Model
     {
         return $this->hasMany(SoalVarian::class)->orderBy('nomor');
     }
+
+    public function koreksiUnggahan(): HasMany
+    {
+        return $this->hasMany(KoreksiUnggahan::class);
+    }
 }

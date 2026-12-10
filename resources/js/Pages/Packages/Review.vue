@@ -145,6 +145,13 @@ const reviewStatusLabel = {
                     <p>Periksa setiap soal varian, opsi jawaban, dan kunci sebelum paket dirakit.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <Link
+                        v-if="examPackage.status === 'completed'"
+                        :href="route('koreksi.create', { bank_soal_id: examPackage.id, kode: selectedLabel })"
+                        class="pu-btn pu-btn-primary pu-btn-sm"
+                    >
+                        Koreksi
+                    </Link>
                     <Link :href="route('packages.show', examPackage.id)" class="pu-btn pu-btn-secondary pu-btn-sm">
                         Status proses
                     </Link>

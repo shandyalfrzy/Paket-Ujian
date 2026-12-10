@@ -69,6 +69,11 @@ class BankSoal extends Model
         return $this->hasMany(LlmLog::class);
     }
 
+    public function koreksiUnggahan(): HasMany
+    {
+        return $this->hasMany(KoreksiUnggahan::class);
+    }
+
     /**
      * Format atribut agar selaras dengan prop halaman Vue yang sudah ada.
      *

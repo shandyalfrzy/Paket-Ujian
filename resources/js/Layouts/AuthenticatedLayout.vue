@@ -285,6 +285,20 @@ function logout() {
                 </Link>
 
                 <Link
+                    :href="route('koreksi.index')"
+                    data-tutorial="nav-koreksi"
+                    :class="['pu-side-link', { 'is-active': route().current('koreksi.*') }]"
+                    @click="onTargetClick('nav-koreksi', $event); sidebarOpen = false"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <rect x="5" y="4" width="14" height="16.5" rx="2.2" stroke-linejoin="round" />
+                        <path d="M9 4.5h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v.5a1 1 0 0 0 1 1Z" stroke-linejoin="round" />
+                        <path d="m8.75 12.25 2.15 2.15 4.35-4.4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>Koreksi</span>
+                </Link>
+
+                <Link
                     :href="route('profile.edit')"
                     data-tutorial="nav-profile"
                     :class="['pu-side-link', { 'is-active': route().current('profile.edit') }]"
