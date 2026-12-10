@@ -224,6 +224,10 @@ class BankSoalController extends Controller
         abort_unless(in_array($type, ['soal', 'kunci', 'lembar_jawab'], true), 404);
         abort_unless(in_array($format, ['pdf', 'docx'], true), 404);
 
+        if ($type === 'lembar_jawab' && $format !== 'pdf') {
+            return response('Lembar jawab hanya tersedia dalam PDF agar bisa dikoreksi otomatis', 422);
+        }
+
         return $exporter->export($package, $paketKode, $type, $format);
     }
 

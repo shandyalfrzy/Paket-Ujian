@@ -132,7 +132,7 @@ class PaketExportAndDemoTest extends TestCase
             $this->assertSame($v->opsi[$v->kunci], $v->opsi_akhir[$v->kunci_akhir]);
         }
 
-        // F8: Ekspor PDF & Word untuk soal, kunci, lembar_jawab
+        // F8: Ekspor PDF & Word untuk soal, kunci; lembar_jawab hanya PDF
         foreach (['soal', 'kunci', 'lembar_jawab'] as $type) {
             $pdfRes = $this->actingAs($user)->get(route('packages.export', [
                 'package' => $bankSoal->id,
@@ -149,7 +149,16 @@ class PaketExportAndDemoTest extends TestCase
                 'type' => $type,
                 'format' => 'docx',
             ]));
-            $docxRes->assertOk();
+
+            if ($type === 'lembar_jawab') {
+                $docxRes->assertStatus(422);
+                $this->assertStringContainsString(
+                    'Lembar jawab hanya tersedia dalam PDF agar bisa dikoreksi otomatis',
+                    $docxRes->getContent(),
+                );
+            } else {
+                $docxRes->assertOk();
+            }
         }
     }
 }

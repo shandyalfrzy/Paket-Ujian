@@ -387,13 +387,8 @@ const reviewStatusLabel = {
                             >
                                 Unduh PDF
                             </a>
-                            <a
-                                :href="route('packages.export', { package: examPackage.id, paketKode: selectedLabel, type: 'lembar_jawab', format: 'docx' })"
-                                class="pu-btn pu-btn-secondary pu-btn-sm"
-                            >
-                                Unduh Word
-                            </a>
                         </div>
+                        <p class="text-xs text-[#5e564e]">Tersedia dalam PDF agar bisa dikoreksi otomatis.</p>
                     </div>
                 </div>
             </section>

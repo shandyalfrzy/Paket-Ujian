@@ -7,6 +7,7 @@ use App\Models\Paket;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use PhpOffice\PhpWord\IOFactory;
 use PhpOffice\PhpWord\PhpWord;
 use RuntimeException;
@@ -24,6 +25,10 @@ class PaketExportService
     public function export(BankSoal $bankSoal, string $paketKode, string $type, string $format): Response
     {
         $paketKode = strtoupper($paketKode);
+
+        if ($type === 'lembar_jawab' && $format !== 'pdf') {
+            throw new InvalidArgumentException('Lembar jawab hanya tersedia dalam PDF agar bisa dikoreksi otomatis');
+        }
 
         $paket = $bankSoal->paket()->where('kode', $paketKode)->first();
         if (!$paket) {
@@ -69,11 +74,17 @@ class PaketExportService
             default => 'exports.paket-soal',
         };
 
-        $pdf = Pdf::loadView($view, [
+        $data = [
             'bankSoal' => $bankSoal,
             'paket' => $paket,
             'questions' => $questions->values(),
-        ])->setPaper('a4', 'portrait');
+        ];
+
+        if ($type === 'lembar_jawab') {
+            $data['layout'] = LembarJawabLayout::fromQuestions($questions->values())->toArray();
+        }
+
+        $pdf = Pdf::loadView($view, $data)->setPaper('a4', 'portrait');
 
         return $pdf->download($filename);
     }
@@ -90,7 +101,6 @@ class PaketExportService
         $section = $phpWord->addSection();
         $judulDoc = match ($type) {
             'kunci' => "KUNCI JAWABAN — {$bankSoal->judul} (PAKET {$paket->kode})",
-            'lembar_jawab' => "LEMBAR JAWAB — {$bankSoal->judul} (KODE PAKET: {$paket->kode})",
             default => "{$bankSoal->judul} — PAKET {$paket->kode}",
         };
 
@@ -108,27 +118,6 @@ class PaketExportService
                 $table->addRow();
                 $table->addCell(1200)->addText((string) ($idx + 1));
                 $table->addCell(1500)->addText((string) ($q->kunci_akhir ?: $q->kunci), ['bold' => true]);
-            }
-        } elseif ($type === 'lembar_jawab') {
-            $section->addText('Kode Siswa / No. Absen: ________________________   Kelas: ____________');
-            $section->addText('Petunjuk: Tuliskan huruf jawaban (A/B/C/D/E) dengan jelas pada kotak jawaban.');
-            $section->addTextBreak(1);
-
-            $table = $section->addTable(['borderSize' => 8, 'borderColor' => '333333', 'cellMargin' => 100]);
-            $half = (int) ceil($questions->count() / 2);
-            for ($i = 0; $i < $half; $i++) {
-                $leftNo = $i + 1;
-                $rightNo = $i + 1 + $half;
-                $table->addRow();
-                $table->addCell(900)->addText("{$leftNo}.", ['bold' => true]);
-                $table->addCell(2000)->addText('[     ]');
-                if ($rightNo <= $questions->count()) {
-                    $table->addCell(900)->addText("{$rightNo}.", ['bold' => true]);
-                    $table->addCell(2000)->addText('[     ]');
-                } else {
-                    $table->addCell(900)->addText('');
-                    $table->addCell(2000)->addText('');
-                }
             }
         } else {
             foreach ($questions->values() as $idx => $q) {
