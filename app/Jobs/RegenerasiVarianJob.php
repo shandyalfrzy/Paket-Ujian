@@ -58,7 +58,7 @@ class RegenerasiVarianJob implements ShouldQueue
             ]);
             $pengganti->delete();
 
-            for ($attempt = 0; $attempt <= ProsesBankSoalJob::MAX_REPAIR_ATTEMPTS; $attempt++) {
+            for ($attempt = 0; $attempt <= ProsesSoalJob::MAX_REPAIR_ATTEMPTS; $attempt++) {
                 $hasil = $verifikator->verify($varian);
 
                 if ($hasil['lolos']) {
@@ -70,7 +70,7 @@ class RegenerasiVarianJob implements ShouldQueue
                     return;
                 }
 
-                if ($attempt < ProsesBankSoalJob::MAX_REPAIR_ATTEMPTS) {
+                if ($attempt < ProsesSoalJob::MAX_REPAIR_ATTEMPTS) {
                     $varian = $perbaiki->repair($varian, $hasil['alasan']);
                     continue;
                 }

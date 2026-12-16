@@ -675,3 +675,97 @@ button, a, input, select, textarea {
         padding: 24px 20px;
     }
 }
+
+/* ---------- AI Regeneration Glow & Shimmer ---------- */
+
+@keyframes pu-ai-glow-pulse {
+    0%, 100% {
+        box-shadow:
+            0 0 0 1px rgba(228, 99, 42, 0.35),
+            0 0 24px rgba(228, 99, 42, 0.22),
+            0 14px 36px rgba(139, 92, 246, 0.14);
+    }
+    50% {
+        box-shadow:
+            0 0 0 2px rgba(228, 99, 42, 0.62),
+            0 0 38px rgba(228, 99, 42, 0.36),
+            0 18px 46px rgba(139, 92, 246, 0.26);
+    }
+}
+
+@keyframes pu-ai-shimmer-sweep {
+    0% {
+        transform: translateX(-120%) skewX(-18deg);
+    }
+    100% {
+        transform: translateX(220%) skewX(-18deg);
+    }
+}
+
+@keyframes pu-ai-border-shift {
+    0% {
+        background-position: 0% 50%;
+    }
+    50% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.pu-ai-regenerating {
+    position: relative;
+    overflow: hidden;
+    border-color: transparent !important;
+    animation: pu-ai-glow-pulse 2.2s ease-in-out infinite;
+}
+
+.pu-ai-regenerating::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 2px;
+    border-radius: inherit;
+    background: linear-gradient(120deg, #e4632a, #fb923c, #a855f7, #f59e0b, #e4632a);
+    background-size: 260% 260%;
+    animation: pu-ai-border-shift 3s ease infinite;
+    -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.pu-ai-regenerating::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 48%;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.45) 45%,
+        rgba(255, 214, 186, 0.32) 60%,
+        transparent 100%
+    );
+    animation: pu-ai-shimmer-sweep 2.1s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.pu-ai-regenerating > * {
+    position: relative;
+    z-index: 3;
+}
+
+.pu-ai-nav-pulse {
+    position: relative;
+    border-color: rgba(228, 99, 42, 0.7) !important;
+    box-shadow: 0 0 14px rgba(228, 99, 42, 0.38);
+    animation: pu-ai-glow-pulse 1.8s ease-in-out infinite;
+}

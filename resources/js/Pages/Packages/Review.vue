@@ -21,6 +21,7 @@ const packageLabels = computed(() => {
 const selectedLabel = ref('A');
 const selectedQuestionIndex = ref(0);
 const savingId = ref(null);
+const optimisticRegeneratingIds = ref([]);
 const assembling = ref(false);
 const approvingAll = ref(false);
 
@@ -74,12 +75,23 @@ function assemblePackages() {
     );
 }
 
-const hasPendingRegeneration = computed(() => {
-    return props.questions.some(
-        (q) =>
-            (q.review_status === 'rejected' && !q.already_regenerated) ||
-            ['dibuat', 'diverifikasi', 'perlu_perbaikan'].includes(q.status),
+function isQuestionRegenerating(question) {
+    if (!question) {
+        return false;
+    }
+
+    if (optimisticRegeneratingIds.value.includes(question.id)) {
+        return true;
+    }
+
+    return (
+        (question.review_status === 'rejected' && !question.already_regenerated) ||
+        ['dibuat', 'diverifikasi', 'perlu_perbaikan'].includes(question.status)
     );
+}
+
+const hasPendingRegeneration = computed(() => {
+    return props.questions.some((q) => isQuestionRegenerating(q));
 });
 
 let pollTimer = null;
@@ -117,12 +129,30 @@ function selectLabel(label) {
 
 function updateReview(question, status) {
     savingId.value = question.id;
+    const willRegenerate = status === 'rejected' && !question.already_regenerated;
+    if (willRegenerate && !optimisticRegeneratingIds.value.includes(question.id)) {
+        optimisticRegeneratingIds.value = [...optimisticRegeneratingIds.value, question.id];
+    }
+
     router.patch(
         route('packages.questions.review', { package: props.examPackage.id, question: question.id }),
         { review_status: status },
         {
             preserveScroll: true,
-            onFinish: () => { savingId.value = null; },
+            preserveState: true,
+            onSuccess: () => {
+                optimisticRegeneratingIds.value = optimisticRegeneratingIds.value.filter(
+                    (id) => id !== question.id,
+                );
+            },
+            onError: () => {
+                optimisticRegeneratingIds.value = optimisticRegeneratingIds.value.filter(
+                    (id) => id !== question.id,
+                );
+            },
+            onFinish: () => {
+                savingId.value = null;
+            },
         },
     );
 }
@@ -225,6 +255,7 @@ const reviewStatusLabel = {
                             @click="selectedQuestionIndex = idx"
                             :class="[
                                 'flex h-10 items-center justify-center rounded-xl border text-sm font-semibold transition',
+                                isQuestionRegenerating(q) ? 'pu-ai-nav-pulse' : '',
                                 selectedQuestionIndex === idx
                                     ? 'border-[#e4632a] bg-[#e4632a] text-white shadow-sm'
                                     : q.review_status === 'approved'
@@ -239,7 +270,24 @@ const reviewStatusLabel = {
                     </div>
                 </aside>
 
-                <section v-if="currentQuestion" class="pu-card p-6 sm:p-7 space-y-6 lg:col-span-8">
+                <section
+                    v-if="currentQuestion"
+                    :class="[
+                        'pu-card p-6 sm:p-7 space-y-6 lg:col-span-8 transition-all',
+                        isQuestionRegenerating(currentQuestion) ? 'pu-ai-regenerating' : ''
+                    ]"
+                >
+                    <div
+                        v-if="isQuestionRegenerating(currentQuestion)"
+                        class="flex items-center gap-3 rounded-2xl border border-[#e4632a]/25 bg-gradient-to-r from-[#e4632a]/10 via-[#fb923c]/10 to-[#a855f7]/10 px-4 py-3 text-sm font-medium text-[#9a3412]"
+                    >
+                        <svg class="h-5 w-5 shrink-0 animate-spin text-[#e4632a]" viewBox="0 0 24 24" fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
+                            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z" />
+                        </svg>
+                        <span>AI sedang meregenerasi dan memverifikasi ulang soal ini. Tampilan akan diperbarui otomatis...</span>
+                    </div>
+
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#342418]/10 pb-4">
                         <div>
                             <h2 class="text-lg font-semibold text-[#1c1714]">
@@ -306,7 +354,7 @@ const reviewStatusLabel = {
                             <button
                                 type="button"
                                 class="pu-btn pu-btn-danger pu-btn-sm"
-                                :disabled="savingId === currentQuestion.id"
+                                :disabled="savingId === currentQuestion.id || isQuestionRegenerating(currentQuestion)"
                                 @click="updateReview(currentQuestion, 'rejected')"
                             >
                                 Tolak soal
@@ -314,7 +362,7 @@ const reviewStatusLabel = {
                             <button
                                 type="button"
                                 class="pu-btn pu-btn-primary pu-btn-sm"
-                                :disabled="savingId === currentQuestion.id"
+                                :disabled="savingId === currentQuestion.id || isQuestionRegenerating(currentQuestion)"
                                 @click="updateReview(currentQuestion, 'approved')"
                             >
                                 Setujui soal
