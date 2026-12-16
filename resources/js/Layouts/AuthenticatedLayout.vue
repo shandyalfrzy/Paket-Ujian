@@ -228,19 +228,15 @@ function logout() {
             aria-label="Navigasi samping"
         >
             <div class="pu-sidebar-head">
-                <Link :href="route('dashboard')" class="pu-brand" aria-label="PaketUjian, ke dashboard">
-                    <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" />
-                </Link>
-                <button
-                    type="button"
-                    class="pu-mobile-toggle"
-                    aria-label="Tutup navigasi"
-                    @click="sidebarOpen = false"
-                >
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="m6 6 12 12M18 6 6 18" stroke-linecap="round" />
-                    </svg>
-                </button>
+                <div class="pu-user-card w-full">
+                    <span class="pu-user-avatar" aria-hidden="true">
+                        {{ (user.name || 'U').charAt(0).toUpperCase() }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-sm font-semibold text-white">{{ user.name }}</p>
+                        <p class="truncate text-xs text-white/80">{{ user.email }}</p>
+                    </div>
+                </div>
             </div>
 
             <nav class="pu-sidebar-nav" aria-label="Menu utama">
@@ -321,22 +317,15 @@ function logout() {
                     <span>Panduan singkat</span>
                 </button>
 
-                <div class="pu-user-card">
-                    <span class="pu-user-avatar" aria-hidden="true">
-                        {{ (user.name || 'U').charAt(0).toUpperCase() }}
-                    </span>
-                    <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-semibold text-[#1c1714]">{{ user.name }}</p>
-                        <p class="truncate text-xs text-[#5e564e]">{{ user.email }}</p>
-                    </div>
-                </div>
-
                 <button
                     type="button"
-                    class="pu-btn pu-btn-secondary pu-btn-sm w-full"
+                    class="pu-logout-btn"
                     @click="logout"
                 >
-                    Keluar
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>Keluar</span>
                 </button>
             </div>
         </aside>

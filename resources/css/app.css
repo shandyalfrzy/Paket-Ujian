@@ -74,27 +74,25 @@ button, a, input, select, textarea {
 
 .pu-sidebar {
     position: sticky;
-    top: 0;
+    top: 14px;
     z-index: 40;
     width: 268px;
-    height: 100vh;
+    height: calc(100vh - 28px);
+    margin: 14px 0 14px 14px;
     flex: none;
     display: flex;
     flex-direction: column;
-    padding: 22px 16px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 249, 244, 0.72));
-    border-right: 1px solid rgba(52, 36, 24, 0.08);
-    box-shadow: 12px 0 32px rgba(70, 42, 24, 0.04);
-    backdrop-filter: blur(18px) saturate(1.4);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    padding: 20px 0 20px 16px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, #e4632a 0%, #c84b1a 100%);
+    box-shadow: 0 20px 42px rgba(196, 78, 30, 0.24);
 }
 
 .pu-sidebar-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 4px 8px 20px;
-    border-bottom: 1px solid var(--pu-line);
+    padding: 0 16px 18px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .pu-brand {
@@ -110,21 +108,22 @@ button, a, input, select, textarea {
 
 .pu-sidebar-nav {
     display: grid;
-    gap: 6px;
-    margin-top: 20px;
+    gap: 8px;
+    margin-top: 22px;
 }
 
 .pu-side-link {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 11px;
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 13px;
-    color: var(--pu-muted);
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 999px 0 0 999px;
+    color: rgba(255, 255, 255, 0.9);
     font-size: 0.93rem;
     font-weight: 500;
-    transition: color 0.2s var(--pu-ease), background 0.2s var(--pu-ease), box-shadow 0.2s var(--pu-ease);
+    transition: color 0.2s var(--pu-ease), background 0.2s var(--pu-ease);
 }
 
 .pu-side-link svg {
@@ -134,23 +133,40 @@ button, a, input, select, textarea {
 }
 
 .pu-side-link:hover {
-    color: var(--pu-ink);
-    background: rgba(255, 255, 255, 0.72);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.14);
 }
 
 .pu-side-link.is-active {
     color: var(--pu-orange-deep);
-    background: rgba(255, 255, 255, 0.95);
-    font-weight: 600;
-    box-shadow:
-        0 6px 16px rgba(70, 42, 24, 0.06),
-        inset 0 0 0 1px rgba(228, 99, 42, 0.22);
+    background: var(--pu-paper);
+    font-weight: 700;
+}
+
+.pu-side-link.is-active::before,
+.pu-side-link.is-active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+}
+
+.pu-side-link.is-active::before {
+    top: -22px;
+    background: radial-gradient(circle at 0 0, transparent 22px, var(--pu-paper) 22.5px);
+}
+
+.pu-side-link.is-active::after {
+    bottom: -22px;
+    background: radial-gradient(circle at 0 100%, transparent 22px, var(--pu-paper) 22.5px);
 }
 
 .pu-sidebar-foot {
     margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--pu-line);
+    padding: 16px 16px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
     display: grid;
     gap: 10px;
 }
@@ -163,39 +179,64 @@ button, a, input, select, textarea {
     min-height: 38px;
     padding: 0 12px;
     border-radius: 11px;
-    color: var(--pu-muted);
+    color: rgba(255, 255, 255, 0.88);
     font-size: 0.85rem;
     font-weight: 500;
     transition: background 0.2s var(--pu-ease), color 0.2s var(--pu-ease);
 }
 
 .pu-tutorial-replay:hover {
-    color: var(--pu-orange-deep);
-    background: rgba(228, 99, 42, 0.08);
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
 }
 
 .pu-user-card {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.75);
-    border: 1px solid rgba(52, 36, 24, 0.08);
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .pu-user-avatar {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     flex: none;
     display: grid;
     place-items: center;
     border-radius: 999px;
-    background: linear-gradient(145deg, #f58e5f, var(--pu-orange));
-    color: #fff;
-    font-size: 0.84rem;
+    background: #fff;
+    color: var(--pu-orange-deep);
+    font-size: 0.88rem;
     font-weight: 700;
-    box-shadow: 0 4px 10px rgba(228, 99, 42, 0.24);
+    box-shadow: 0 4px 10px rgba(28, 23, 20, 0.14);
+}
+
+.pu-logout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 12px;
+    background: #b91c1c;
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 6px 14px rgba(127, 29, 29, 0.28);
+    transition: background 0.2s var(--pu-ease), transform 0.2s var(--pu-ease);
+}
+
+.pu-logout-btn:hover {
+    background: #991b1b;
+    transform: translateY(-1px);
 }
 
 .pu-workspace {
@@ -613,6 +654,9 @@ button, a, input, select, textarea {
         top: 0;
         left: 0;
         bottom: 0;
+        height: 100vh;
+        margin: 0;
+        border-radius: 0 24px 24px 0;
         transform: translateX(-100%);
         transition: transform 0.28s var(--pu-ease);
         z-index: 70;
