@@ -56,7 +56,6 @@ PROMPT;
                 'soal_sumber_id' => $varian->soal_sumber_id,
                 'soal_varian_id' => $varian->id,
             ],
-            $this->llm->verifierModel(),
         );
 
         $jawaban = strtoupper(trim((string) ($result['jawaban'] ?? '')));

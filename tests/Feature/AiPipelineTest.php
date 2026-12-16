@@ -27,6 +27,7 @@ class AiPipelineTest extends TestCase
         parent::setUp();
         $this->withoutVite();
         config()->set('services.gemini.key', 'test-fake-key');
+        config()->set('services.gemini.key_2', null);
         config()->set('services.gemini.model', 'gemini-2.5-flash');
         config()->set('services.gemini.verifier_model', 'gemini-2.5-flash-lite');
     }
@@ -397,6 +398,94 @@ class AiPipelineTest extends TestCase
         Http::assertNothingSent();
         $this->assertCount(0, $bankSoal->soalVarian()->get());
         $this->assertSame(BankSoal::STATUS_CANCELLED, $bankSoal->fresh()->status);
+    }
+
+    public function test_agents_route_requests_across_two_api_keys_and_two_models(): void
+    {
+        config()->set('services.gemini.key', 'key-slot-1');
+        config()->set('services.gemini.key_2', 'key-slot-2');
+        config()->set('services.gemini.model', 'gemini-3.5-flash-lite');
+        config()->set('services.gemini.verifier_model', 'gemini-3.1-flash-lite');
+
+        $user = User::factory()->create();
+        $bankSoal = BankSoal::create([
+            'user_id' => $user->id,
+            'judul' => 'Uji Dual Key & Model',
+            'mata_pelajaran' => 'PPKn',
+            'kurikulum' => 'Merdeka',
+            'jumlah_versi' => 2,
+            'nama_berkas' => 'dual.pdf',
+            'path_berkas' => 'bank-soal/1/dual.pdf',
+            'ukuran_berkas' => 1024,
+            'teks_ekstrak' => '1. Contoh soal. A. Satu B. Dua C. Tiga D. Empat E. Lima Kunci: A',
+            'status' => BankSoal::STATUS_QUEUED,
+        ]);
+
+        $variantPayload = [
+            'pertanyaan' => 'Varian uji dual key',
+            'opsi' => ['A' => '1', 'B' => '2', 'C' => '3', 'D' => '4', 'E' => '5'],
+            'kunci' => 'A',
+        ];
+
+        $captured = [];
+
+        Http::fake([
+            'https://generativelanguage.googleapis.com/*' => Http::sequence()
+                ->push($this->geminiJsonResponse([
+                    'soal' => [[
+                        'nomor' => 1,
+                        'pertanyaan' => 'Contoh soal',
+                        'opsi' => ['A' => 'Satu', 'B' => 'Dua', 'C' => 'Tiga', 'D' => 'Empat', 'E' => 'Lima'],
+                        'kunci' => 'A',
+                    ]],
+                ]))
+                ->push($this->geminiJsonResponse([
+                    'materi' => 'Materi Uji',
+                    'kompetensi' => 'Kompetensi Uji',
+                    'level_kognitif' => 'C2',
+                ]))
+                ->push($this->geminiJsonResponse($variantPayload))
+                ->push($this->geminiJsonResponse(['jawaban' => 'B', 'ambigu' => true, 'alasan' => 'Perlu perbaikan']))
+                ->push($this->geminiJsonResponse($variantPayload))
+                ->push($this->geminiJsonResponse(['jawaban' => 'A', 'ambigu' => false, 'alasan' => 'Lolos']))
+                ->push($this->geminiJsonResponse($variantPayload))
+                ->push($this->geminiJsonResponse(['jawaban' => 'A', 'ambigu' => false, 'alasan' => 'Lolos'])),
+        ]);
+
+        ProsesBankSoalJob::dispatchSync($bankSoal->id);
+
+        foreach (Http::recorded() as [$request]) {
+            $captured[] = [
+                'key' => $request->header('x-goog-api-key')[0] ?? null,
+                'url' => $request->url(),
+            ];
+        }
+
+        $this->assertCount(8, $captured);
+
+        $this->assertSame('key-slot-1', $captured[0]['key']);
+        $this->assertStringContainsString('/models/gemini-3.5-flash-lite:generateContent', $captured[0]['url']);
+
+        $this->assertSame('key-slot-2', $captured[1]['key']);
+        $this->assertStringContainsString('/models/gemini-3.1-flash-lite:generateContent', $captured[1]['url']);
+
+        $this->assertSame('key-slot-1', $captured[2]['key']);
+        $this->assertStringContainsString('/models/gemini-3.5-flash-lite:generateContent', $captured[2]['url']);
+
+        $this->assertSame('key-slot-2', $captured[3]['key']);
+        $this->assertStringContainsString('/models/gemini-3.1-flash-lite:generateContent', $captured[3]['url']);
+
+        $this->assertSame('key-slot-1', $captured[4]['key']);
+        $this->assertStringContainsString('/models/gemini-3.5-flash-lite:generateContent', $captured[4]['url']);
+
+        $this->assertSame('key-slot-2', $captured[5]['key']);
+        $this->assertStringContainsString('/models/gemini-3.1-flash-lite:generateContent', $captured[5]['url']);
+
+        $this->assertSame('key-slot-1', $captured[6]['key']);
+        $this->assertStringContainsString('/models/gemini-3.5-flash-lite:generateContent', $captured[6]['url']);
+
+        $this->assertSame('key-slot-2', $captured[7]['key']);
+        $this->assertStringContainsString('/models/gemini-3.1-flash-lite:generateContent', $captured[7]['url']);
     }
 
     /**

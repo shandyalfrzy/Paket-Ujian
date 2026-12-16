@@ -37,8 +37,16 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
-        'verifier_model' => env('GEMINI_VERIFIER_MODEL', 'gemini-3.5-flash-lite'),
+        'key_2' => env('GEMINI_API_KEY_2'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'verifier_model' => env('GEMINI_MODEL_2', env('GEMINI_VERIFIER_MODEL', 'gemini-3.1-flash-lite')),
+        'agents' => [
+            'parser' => 1,
+            'generate' => 1,
+            'perbaiki' => 1,
+            'analisis' => 2,
+            'verifikasi' => 2,
+        ],
         'call_delay_seconds' => (int) env('GEMINI_CALL_DELAY_SECONDS', 3),
     ],
 

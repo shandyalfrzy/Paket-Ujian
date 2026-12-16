@@ -12,14 +12,16 @@ class GeminiLlmClient implements LlmClient
 {
     private const MAX_ATTEMPTS = 5;
 
+    private static array $lastCallFinishedAt = [];
+
     public function defaultModel(): string
     {
-        return (string) config('services.gemini.model', 'gemini-2.5-flash');
+        return (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
     }
 
     public function verifierModel(): string
     {
-        return (string) config('services.gemini.verifier_model', 'gemini-3.5-flash-lite');
+        return (string) config('services.gemini.verifier_model', 'gemini-3.1-flash-lite');
     }
 
     public function generateJson(
@@ -28,19 +30,22 @@ class GeminiLlmClient implements LlmClient
         array $context = [],
         ?string $modelOverride = null,
     ): array {
-        $key = (string) config('services.gemini.key', '');
-        $model = $modelOverride ?: $this->defaultModel();
+        [$key, $model] = $this->resolveCredentials($role, $modelOverride);
 
         if ($key === '') {
             $this->recordLog($context, $model, $role, $prompt, null, 0, 'gagal', 'GEMINI_API_KEY belum dikonfigurasi di .env');
             throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi di .env.');
         }
 
-        // Jeda ringan antar panggilan di non-testing agar tidak menabrak limit RPM tier gratis (PRD Bagian 7)
+        $bucket = hash('sha256', $key . '|' . $model);
+
         if (!app()->runningUnitTests()) {
             $pacing = (int) config('services.gemini.call_delay_seconds', 3);
-            if ($pacing > 0) {
-                sleep($pacing);
+            if ($pacing > 0 && isset(self::$lastCallFinishedAt[$bucket])) {
+                $elapsed = microtime(true) - self::$lastCallFinishedAt[$bucket];
+                if ($elapsed < $pacing) {
+                    usleep((int) round(($pacing - $elapsed) * 1_000_000));
+                }
             }
         }
 
@@ -60,6 +65,8 @@ class GeminiLlmClient implements LlmClient
                             'responseMimeType' => 'application/json',
                         ],
                     ]);
+
+                self::$lastCallFinishedAt[$bucket] = microtime(true);
 
                 $rawBody = $response->body();
 
@@ -96,7 +103,10 @@ class GeminiLlmClient implements LlmClient
             } catch (Throwable $e) {
                 $lastError = $e->getMessage();
                 if ($attempt < self::MAX_ATTEMPTS) {
-                    sleep($attempt * 2);
+                    self::$lastCallFinishedAt[$bucket] = microtime(true);
+                    if (!app()->runningUnitTests()) {
+                        sleep($attempt * 2);
+                    }
                     continue;
                 }
             }
@@ -106,6 +116,25 @@ class GeminiLlmClient implements LlmClient
         $this->recordLog($context, $model, $role, $prompt, $rawBody, $durationMs, 'gagal', $lastError);
 
         throw new RuntimeException("Panggilan LLM ({$role}) gagal: " . ($lastError ?? 'kesalahan tidak diketahui'));
+    }
+
+    private function resolveCredentials(string $role, ?string $modelOverride): array
+    {
+        $slot = (int) config("services.gemini.agents.{$role}", 1);
+        $primaryKey = trim((string) config('services.gemini.key', ''));
+        $secondaryKey = trim((string) config('services.gemini.key_2', ''));
+
+        if ($slot === 2) {
+            $key = $secondaryKey !== '' ? $secondaryKey : $primaryKey;
+            $model = $modelOverride ?: $this->verifierModel();
+
+            return [$key, $model];
+        }
+
+        $key = $primaryKey !== '' ? $primaryKey : $secondaryKey;
+        $model = $modelOverride ?: $this->defaultModel();
+
+        return [$key, $model];
     }
 
     private function resolveRetryDelay(?string $retryAfterHeader, string $body, int $attempt): int
