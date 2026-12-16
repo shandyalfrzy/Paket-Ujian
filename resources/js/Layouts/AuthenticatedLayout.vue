@@ -228,7 +228,12 @@ function logout() {
             aria-label="Navigasi samping"
         >
             <div class="pu-sidebar-head">
-                <div class="pu-user-card w-full">
+                <Link
+                    :href="route('profile.edit')"
+                    data-tutorial="nav-profile"
+                    :class="['pu-user-card w-full', { 'is-active': route().current('profile.edit') }]"
+                    @click="onTargetClick('nav-profile', $event); sidebarOpen = false"
+                >
                     <span class="pu-user-avatar" aria-hidden="true">
                         {{ (user.name || 'U').charAt(0).toUpperCase() }}
                     </span>
@@ -236,7 +241,10 @@ function logout() {
                         <p class="truncate text-sm font-semibold text-white">{{ user.name }}</p>
                         <p class="truncate text-xs text-white/80">{{ user.email }}</p>
                     </div>
-                </div>
+                    <svg class="h-4 w-4 shrink-0 text-white/75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </Link>
             </div>
 
             <nav class="pu-sidebar-nav" aria-label="Menu utama">
@@ -292,19 +300,6 @@ function logout() {
                         <path d="m8.75 12.25 2.15 2.15 4.35-4.4" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
                     <span>Koreksi</span>
-                </Link>
-
-                <Link
-                    :href="route('profile.edit')"
-                    data-tutorial="nav-profile"
-                    :class="['pu-side-link', { 'is-active': route().current('profile.edit') }]"
-                    @click="onTargetClick('nav-profile', $event); sidebarOpen = false"
-                >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <circle cx="12" cy="8.5" r="3.2" />
-                        <path d="M5.5 19.5c.8-3.2 3-4.8 6.5-4.8s5.7 1.6 6.5 4.8" stroke-linecap="round" />
-                    </svg>
-                    <span>Profil & Pengaturan</span>
                 </Link>
             </nav>
 
