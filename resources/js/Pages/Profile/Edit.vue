@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import ClearAccountDataForm from './Partials/ClearAccountDataForm.vue';
 import DeleteUserForm from './Partials/DeleteUserForm.vue';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
@@ -53,6 +54,22 @@ defineProps({
                     </div>
                 </div>
                 <UpdatePasswordForm class="max-w-xl" />
+            </section>
+
+            <section class="pu-card border-[#f04438]/20 p-6 sm:p-8">
+                <div class="mb-6 flex items-start gap-3.5 border-b border-[#342418]/10 pb-5">
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#f04438]/10 text-[#b42318]" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M4 7h16M9 7V4h6v3M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" stroke-linecap="round" stroke-linejoin="round" />
+                            <path d="M10 12h4" stroke-linecap="round" />
+                        </svg>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-semibold text-[#1c1714]">Hapus data akun</h2>
+                        <p class="mt-0.5 text-sm text-[#5e564e]">Bersihkan semua riwayat bank soal dan koreksi untuk kembali ke tampilan awal.</p>
+                    </div>
+                </div>
+                <ClearAccountDataForm class="max-w-xl" />
             </section>
 
             <section class="pu-card border-[#f04438]/20 p-6 sm:p-8">

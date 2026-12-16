@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\LlmLog;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,6 +41,33 @@ class ProfileController extends Controller
         $request->user()->save();
 
         return Redirect::route('profile.edit');
+    }
+
+    /**
+     * Delete all user-generated exam packages, grading history, logs, and files while keeping the account.
+     */
+    public function clearData(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'password' => ['required', 'current_password'],
+        ]);
+
+        $user = $request->user();
+
+        DB::transaction(function () use ($user): void {
+            $bankSoalIds = $user->bankSoal()->pluck('id');
+            if ($bankSoalIds->isNotEmpty()) {
+                LlmLog::whereIn('bank_soal_id', $bankSoalIds)->delete();
+                $user->bankSoal()->delete();
+            }
+
+            $user->examPackages()->delete();
+        });
+
+        Storage::disk('local')->deleteDirectory("bank-soal/{$user->id}");
+        Storage::disk('local')->deleteDirectory("koreksi/{$user->id}");
+
+        return Redirect::route('dashboard');
     }
 
     /**
