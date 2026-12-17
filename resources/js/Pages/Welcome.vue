@@ -39,6 +39,7 @@ const links = [
     { id: 'alur', label: 'Alur' },
     { id: 'nilai', label: 'Nilai' },
     { id: 'pemeriksaan', label: 'Pemeriksaan' },
+    { id: 'koreksi', label: 'Koreksi' },
     { id: 'pertanyaan', label: 'Pertanyaan' },
 ];
 
@@ -59,6 +60,27 @@ const faqs = [
         question: 'Apakah hasilnya langsung dipakai tanpa diperiksa?',
         answer: 'Tidak. Guru meninjau setiap variasi, lalu menyetujui atau menolaknya. Soal yang ditolak dapat diganti satu kali sebelum paket, kunci, dan lembar jawab diunduh.',
     },
+    {
+        question: 'Bagaimana cara kerja koreksi lembar jawab?',
+        answer: 'Cetak lembar jawab bulatan dari paket yang sudah selesai. Setelah ujian, unggah foto (JPG/PNG) atau PDF hasil pindaian lembar siswa. Bulatan dibaca otomatis, dicocokkan dengan kunci paket, lalu nilai dirangkum dan bisa diunduh sebagai CSV.',
+    },
+    {
+        question: 'Apakah hasil koreksi bisa salah baca?',
+        answer: 'Bisa saja, misalnya pada foto yang miring atau bulatan yang terisi tipis. Karena itu lembar dengan jawaban kosong, ganda, atau ragu ditandai untuk dicek. Guru dapat memperbaiki hasil baca lalu mengonfirmasi sebelum nilai masuk ke rekap.',
+    },
+    {
+        question: 'Apakah foto lembar jawab siswa dikirim ke AI?',
+        answer: 'Tidak. Pembacaan lembar jawab berjalan di server PaketUjian sendiri tanpa memanggil layanan AI, jadi foto lembar siswa tidak dikirim ke pihak luar.',
+    },
+];
+
+const omrRows = [
+    { n: 1, pick: 1 },
+    { n: 2, pick: 3 },
+    { n: 3, pick: 0 },
+    { n: 4, pick: 2, wrong: true },
+    { n: 5, pick: 4 },
+    { n: 6, pick: -1 },
 ];
 
 const questions = [
@@ -142,6 +164,15 @@ onMounted(() => {
                 stagger: 0.08,
                 duration: 0.65,
             }, 0.68);
+
+        gsap.timeline({
+            defaults: { ease: 'power3.out' },
+            scrollTrigger: { trigger: '.lx-koreksi', start: 'top 72%', once: true },
+        })
+            .from('.lx-koreksi-steps li', { y: 20, autoAlpha: 0, duration: 0.6, stagger: 0.1 })
+            .from('.lx-omr', { y: 40, rotation: -9, autoAlpha: 0, duration: 0.9 }, 0)
+            .from('.lx-omr-row span.is-fill', { scale: 0, duration: 0.35, stagger: 0.08, ease: 'back.out(2.4)' }, 0.45)
+            .from('.lx-score', { y: 30, rotation: 6, autoAlpha: 0, duration: 0.8 }, 0.55);
     });
 
     motion.add('(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
@@ -252,7 +283,7 @@ onUnmounted(() => {
     <Head title="Satu bank soal, berbagai paket ujian">
         <link rel="preconnect" href="https://fonts.bunny.net" head-key="bunny-preconnect" />
         <link href="https://fonts.bunny.net/css?family=outfit:400,500,600" rel="stylesheet" head-key="outfit-font" />
-        <meta head-key="description" name="description" content="PaketUjian membantu guru mengubah satu PDF bank soal pilihan ganda menjadi dua atau tiga paket ujian yang setara." />
+        <meta head-key="description" name="description" content="PaketUjian membantu guru mengubah satu PDF bank soal pilihan ganda menjadi dua atau tiga paket ujian yang setara, lalu mengoreksi lembar jawab siswa langsung dari foto." />
     </Head>
 
     <div class="lx">
@@ -336,7 +367,7 @@ onUnmounted(() => {
                             <span class="lx-mask"><span class="lx-line"><em>yang setara.</em></span></span>
                         </h1>
                         <p class="lx-hero-lead">
-                            Ubah satu PDF bank soal pilihan ganda menjadi dua atau tiga versi ujian dengan materi dan tingkat kesulitan yang tetap setara.
+                            Ubah satu PDF bank soal pilihan ganda menjadi dua atau tiga versi ujian yang setara, lalu koreksi lembar jawab siswa cukup dari foto.
                         </p>
                         <div class="lx-hero-actions">
                             <Link :href="primaryHref" class="lx-btn lx-btn-primary">{{ primaryLabel }}</Link>
@@ -586,10 +617,68 @@ onUnmounted(() => {
                                 <ul class="lx-files">
                                     <li>Paket ujian <span>PDF atau Word</span></li>
                                     <li>Kunci jawaban <span>siap cetak</span></li>
-                                    <li>Lembar jawab <span>mengikuti paket</span></li>
+                                    <li>Lembar jawab <span>bulatan siap koreksi</span></li>
                                 </ul>
                             </article>
                         </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="koreksi" class="lx-koreksi">
+                <div class="lx-wrap lx-koreksi-grid">
+                    <div>
+                        <h2>Koreksi lembar jawab cukup dari foto.</h2>
+                        <p class="lx-koreksi-lead">Setelah ujian selesai, tidak perlu mencocokkan jawaban satu per satu. Unggah foto lembar jawab siswa, periksa hasil bacanya, dan nilai langsung terekap.</p>
+                        <ol class="lx-koreksi-steps">
+                            <li>
+                                <h3>Cetak lembar bulatan</h3>
+                                <p>Lembar jawab diunduh bersama paket, sudah memuat kode paket dan penanda sudut untuk dibaca.</p>
+                            </li>
+                            <li>
+                                <h3>Unggah foto atau PDF</h3>
+                                <p>Foto JPG/PNG atau PDF hasil pindaian, satu lembar maupun banyak halaman sekaligus.</p>
+                            </li>
+                            <li>
+                                <h3>Tinjau, lalu konfirmasi</h3>
+                                <p>Jawaban kosong, ganda, atau ragu ditandai. Guru memperbaiki bila perlu, lalu nilai masuk rekap dan bisa diunduh sebagai CSV.</p>
+                            </li>
+                        </ol>
+                    </div>
+
+                    <div class="lx-koreksi-stage" aria-hidden="true">
+                        <article class="lx-omr">
+                            <header>
+                                <span>Lembar jawab</span>
+                                <span>Paket B</span>
+                            </header>
+                            <div class="lx-omr-name"><i class="lx-bar w2"></i></div>
+                            <div v-for="row in omrRows" :key="row.n" class="lx-omr-row">
+                                <b>{{ row.n }}</b>
+                                <span
+                                    v-for="(opt, idx) in ['A', 'B', 'C', 'D', 'E']"
+                                    :key="opt"
+                                    :class="{ 'is-fill': idx === row.pick, 'is-wrong': idx === row.pick && row.wrong }"
+                                >{{ opt }}</span>
+                                <em v-if="row.pick === -1">kosong</em>
+                            </div>
+                            <span class="lx-omr-scan"></span>
+                            <i class="lx-omr-corner tl"></i><i class="lx-omr-corner tr"></i><i class="lx-omr-corner bl"></i><i class="lx-omr-corner br"></i>
+                        </article>
+
+                        <article class="lx-score">
+                            <p class="lx-score-label">Nilai siswa</p>
+                            <p class="lx-score-num">86,7</p>
+                            <ul>
+                                <li><span>Benar</span><b class="ok">26</b></li>
+                                <li><span>Salah</span><b class="bad">3</b></li>
+                                <li><span>Kosong</span><b>1</b></li>
+                            </ul>
+                            <div class="lx-score-foot">
+                                <span>Rekap kelas</span>
+                                <span>Unduh CSV</span>
+                            </div>
+                        </article>
                     </div>
                 </div>
             </section>
@@ -625,7 +714,7 @@ onUnmounted(() => {
                         <div class="lx-close-copy">
                             <img src="/images/Logo-PaketUjian.png" alt="" width="1324" height="377" />
                             <h2>Siapkan beberapa versi ujian dari bank soal yang sudah kamu miliki.</h2>
-                            <p>Mulai dari PDF pilihan ganda. PaketUjian menemani proses dari unggah, penyusunan, tinjauan guru, sampai berkas siap diunduh.</p>
+                            <p>Mulai dari PDF pilihan ganda. PaketUjian menemani proses dari unggah, penyusunan, tinjauan guru, berkas siap cetak, sampai koreksi lembar jawab siswa.</p>
                             <Link :href="primaryHref" class="lx-btn lx-btn-primary">{{ primaryLabel }}</Link>
                         </div>
                         <div class="lx-close-fans" aria-hidden="true">
@@ -644,12 +733,13 @@ onUnmounted(() => {
                     <a href="#beranda" aria-label="PaketUjian">
                         <img src="/images/Logo-PaketUjian.png" alt="PaketUjian" width="1324" height="377" />
                     </a>
-                    <p>Asisten penyusunan variasi paket ujian untuk guru.</p>
+                    <p>Asisten penyusunan variasi paket ujian dan koreksi lembar jawab untuk guru.</p>
                 </div>
                 <nav aria-label="Footer">
                     <a href="#alur">Alur</a>
                     <a href="#nilai">Nilai</a>
                     <a href="#pemeriksaan">Pemeriksaan</a>
+                    <a href="#koreksi">Koreksi</a>
                     <a href="#pertanyaan">Pertanyaan</a>
                     <Link v-if="canLogin && !user" :href="route('login')">Masuk</Link>
                 </nav>

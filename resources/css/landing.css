@@ -642,6 +642,7 @@
 .lx-story h2,
 .lx-nilai h2,
 .lx-rail h2,
+.lx-koreksi h2,
 .lx-faq h2,
 .lx-close h2 {
     font-size: clamp(1.75rem, 2.7vw, 2.45rem);
@@ -934,6 +935,229 @@
 
 .lx-files span { color: var(--muted); }
 
+/* ---------- Koreksi ---------- */
+
+.lx-koreksi {
+    position: relative;
+    z-index: 1;
+    padding: 56px 0 88px;
+}
+
+.lx-koreksi-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 56px;
+    align-items: center;
+}
+
+.lx-koreksi-lead {
+    max-width: 28rem;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 1.02rem;
+    line-height: 1.62;
+}
+
+.lx-koreksi-steps { margin-top: 28px; }
+
+.lx-koreksi-steps li {
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    transition: padding 0.35s var(--ease);
+}
+
+.lx-koreksi-steps li:last-child { border-bottom: 1px solid var(--line); }
+
+.lx-koreksi-steps h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    transition: color 0.3s var(--ease);
+}
+
+.lx-koreksi-steps p {
+    max-width: 36rem;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.lx-koreksi-steps li:hover h3 { color: var(--orange-deep); }
+.lx-koreksi-steps li:hover { padding-left: 8px; }
+
+.lx-koreksi-stage {
+    position: relative;
+    min-height: 440px;
+}
+
+.lx-omr {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: min(320px, 78%);
+    padding: 22px 22px 26px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #fffdfa;
+    border: 1px solid rgba(52, 36, 24, 0.08);
+    box-shadow: 0 28px 60px rgba(70, 42, 24, 0.12), 0 4px 12px rgba(70, 42, 24, 0.05);
+    transform: rotate(-3deg);
+}
+
+.lx-omr header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.lx-omr header span:last-child { color: var(--orange-deep); }
+
+.lx-omr-name {
+    margin: 12px 0 14px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px dashed rgba(52, 36, 24, 0.18);
+}
+
+.lx-omr-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 0;
+}
+
+.lx-omr-row b {
+    width: 18px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.lx-omr-row span {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 99px;
+    border: 1.5px solid rgba(52, 36, 24, 0.22);
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+}
+
+.lx-omr-row span.is-fill {
+    background: #1c1714;
+    border-color: #1c1714;
+    color: #fff;
+    box-shadow: 0 0 0 3px rgba(18, 140, 80, 0.28);
+}
+
+.lx-omr-row span.is-wrong { box-shadow: 0 0 0 3px rgba(196, 50, 30, 0.3); }
+
+.lx-omr-row em {
+    margin-left: 4px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(228, 99, 42, 0.12);
+    color: var(--orange-deep);
+    font-size: 0.66rem;
+    font-style: normal;
+    font-weight: 600;
+}
+
+.lx-omr-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: #1c1714;
+}
+
+.lx-omr-corner.tl { left: 8px; top: 8px; }
+.lx-omr-corner.tr { right: 8px; top: 8px; }
+.lx-omr-corner.bl { left: 8px; bottom: 8px; }
+.lx-omr-corner.br { right: 8px; bottom: 8px; }
+
+.lx-omr-scan {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -20%;
+    height: 56px;
+    background: linear-gradient(180deg, transparent, rgba(255, 170, 110, 0.4), transparent);
+    animation: lx-omr-scan 3.6s linear infinite;
+    pointer-events: none;
+}
+
+@keyframes lx-omr-scan {
+    to { top: 110%; }
+}
+
+.lx-score {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(250px, 62%);
+    padding: 22px;
+    border-radius: 22px;
+    background:
+        radial-gradient(320px 180px at 100% 0%, rgba(255, 176, 122, 0.3), transparent 62%),
+        linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(255, 247, 241, 0.9));
+    border: 1px solid rgba(228, 99, 42, 0.28);
+    box-shadow: 0 26px 56px rgba(228, 99, 42, 0.14), inset 0 1px 0 #fff;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transform: rotate(2deg);
+}
+
+.lx-score-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.lx-score-num {
+    margin-top: 4px;
+    font-size: 2.6rem;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1;
+}
+
+.lx-score ul {
+    margin-top: 16px;
+    display: grid;
+    gap: 6px;
+}
+
+.lx-score li {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.75);
+    font-size: 0.84rem;
+}
+
+.lx-score li span { color: var(--muted); }
+.lx-score li b { font-weight: 600; }
+.lx-score li b.ok { color: #067647; }
+.lx-score li b.bad { color: #b42318; }
+
+.lx-score-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.lx-score-foot span:last-child { color: var(--orange-deep); }
+
 /* ---------- FAQ ---------- */
 
 .lx-faq {
@@ -1121,6 +1345,7 @@
     .lx-hero-grid,
     .lx-story-grid,
     .lx-nilai-grid,
+    .lx-koreksi-grid,
     .lx-rail-head,
     .lx-close-plate,
     .lx-foot-grid {
@@ -1202,7 +1427,13 @@
     .lx-panel { min-height: 0; padding: 20px; }
     .lx-bento-shell { padding: 12px; border-radius: 22px; }
     .lx-bento-grid { grid-template-columns: 1fr; }
-    .lx-nilai, .lx-faq { padding-bottom: 64px; }
+    .lx-nilai, .lx-koreksi, .lx-faq { padding-bottom: 64px; }
+    .lx-koreksi-stage { min-height: 460px; }
+    .lx-omr { width: 82%; padding: 18px 16px 22px; }
+    .lx-omr-row { gap: 5px; }
+    .lx-omr-row span { width: 22px; height: 22px; }
+    .lx-score { width: 68%; padding: 18px; }
+    .lx-score-num { font-size: 2.2rem; }
     .lx-pack:nth-child(1) { transform: rotate(-6deg); }
     .lx-pack:nth-child(2) { transform: rotate(2deg) translateY(-6px); }
     .lx-pack:nth-child(3) { transform: rotate(7deg); }
@@ -1212,12 +1443,14 @@
 
 .lx-nilai,
 .lx-rail,
+.lx-koreksi,
 .lx-faq { scroll-margin-top: 96px; }
 
 @media (prefers-reduced-motion: reduce) {
     .lx-orb,
     .lx-beam,
-    .lx-beam-story { animation: none !important; }
+    .lx-beam-story,
+    .lx-omr-scan { animation: none !important; }
 
     .lx-story-sticky { min-height: 0; padding: 72px 0; }
     .lx-story-stage { display: none; }
